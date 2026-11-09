@@ -15,6 +15,7 @@ import { loadAiSummary } from "@/lib/ai/usage-data";
 import { AiBudgetBanner } from "@/components/ai/budget-banner";
 import { CashForecastBanner } from "@/components/growth/cash-forecast-banner";
 import { loadCommercialMetrics } from "@/lib/metrics-data";
+import { loadCommercialGoal } from "@/lib/commercial-goals-data";
 import { balanceCents, invoiceNumberLabel } from "@/lib/invoices";
 import { marginBps, monthShort } from "@/lib/payouts";
 import { PageHeader } from "@/components/shell/page-header";
@@ -131,6 +132,7 @@ export default async function CommandCenterPage() {
   const failed = [jobsRes, lastMonthRes, leadsRes, openLeadsRes, waitingRes, invoicesRes, goalsRes, contractsRes, coiRes, followUpsRes].find((r) => r.error);
   if (failed?.error) throw new Error(`Command Center query failed: ${failed.error.message}`);
 
+  const commercialGoal = await loadCommercialGoal(supabase);
   const replay = await loadReplay(supabase, today, growth.goal.milestones);
   const cashForecast = profile.role === "owner" || profile.role === "admin" ? await loadCommercialMetrics(supabase, growth.cash?.onHandCents ?? null).then((m) => m.forecast).catch(() => null) : null;
   const jobs = jobsRes.data ?? [];
@@ -275,7 +277,7 @@ export default async function CommandCenterPage() {
 
       <PipelineMap stages={pipeline} />
 
-      <GrowthCard snapshot={growth} index={4} />
+      <GrowthCard snapshot={growth} commercial={commercialGoal} index={4} />
 
       <RevenueByChannelPanel data={byChannel} index={5} />
 

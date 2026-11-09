@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { financeContext } from "@/lib/finance-auth";
 import { invalid, mapFinanceError, notSignedIn, type FinanceResult } from "@/lib/schemas/finance";
+import { goalAssumptionsSchema } from "@/lib/schemas/commercial-goals";
 import {
   adSpendIdSchema,
   adSpendSchema,
@@ -44,6 +45,24 @@ export async function saveGrowthPlan(input: unknown): Promise<FinanceResult> {
     p_residential_cents: p.data.residentialCents,
     p_commercial_cents: p.data.commercialCents,
     p_milestones: p.data.milestonesCents,
+  });
+  if (error) return mapFinanceError(error);
+  refresh();
+  return { ok: true };
+}
+
+export async function saveCommercialGoal(input: unknown): Promise<FinanceResult> {
+  const p = goalAssumptionsSchema.safeParse(input);
+  if (!p.success) return invalid(firstIssue(p.error));
+  const ctx = await financeContext();
+  if (!ctx) return notSignedIn;
+  const { error } = await ctx.supabase.rpc("save_commercial_goal_assumptions", {
+    p_avg_project_value_cents: p.data.avgProjectValueCents,
+    p_win_rate_bps: p.data.winRateBps,
+    p_net_margin_bps: p.data.netMarginBps,
+    p_bids_per_month: p.data.bidsPerMonth,
+    p_selling_hours_per_week: p.data.sellingHoursPerWeek,
+    p_selling_minutes_per_bid: p.data.sellingMinutesPerBid,
   });
   if (error) return mapFinanceError(error);
   refresh();

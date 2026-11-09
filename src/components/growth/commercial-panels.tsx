@@ -5,6 +5,7 @@ import { BarChart } from "@/components/system/bar-chart";
 import { GlassPanel } from "@/components/system/glass-panel";
 import { StatusPill } from "@/components/system/status-pill";
 import { monthShort } from "@/lib/payouts";
+import { whatItTakes, type GoalAssumptions, type WhatItTakes } from "@/lib/commercial-goals";
 
 const usd = (c: number | null) => (c === null ? "—" : formatCents(c, { hideZeroCents: true }));
 const pctOf = (bps: number | null) => (bps === null ? "—" : `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}%`);
@@ -106,5 +107,47 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
         Buffer {usd(forecast.bufferCents)}. Unpaid invoices land on their due date (overdue ones in the first 30 days). Milestones not yet invoiced are expected about 14 days after the project starts (deposit) or ends (the rest). Only the deposit share of the weighted pipeline is counted, about 45 days out. Both timings are placeholders. Payouts are what is drafted or approved but unpaid; fixed costs are the monthly figure from Growth settings.
       </p>
     </GlassPanel>
+  );
+}
+
+const pctText = (bps: number | null) => (bps === null ? null : `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}%`);
+
+function TakesCard({ w, a, label }: { w: WhatItTakes; a: GoalAssumptions; label: string }) {
+  const hoursAvailable = Math.round(a.sellingHoursPerWeek * (52 / 12));
+  return (
+    <GlassPanel as="section" aria-label={label} className="space-y-3 p-5" data-testid={`takes-${w.kind}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-heading text-base font-medium text-ink">{label}</h3>
+        <StatusPill tone={w.fitsCapacity ? "success" : "danger"}>{w.fitsCapacity ? "Fits your selling time" : `${w.capacityMultiple}x your selling time`}</StatusPill>
+      </div>
+      <p className="text-sm text-ink tabular" data-testid={`takes-${w.kind}-line`}>
+        {w.kind === "profit" ? `${usd(w.targetCents)} net profit at a ${pctText(a.netMarginBps)} margin means ${usd(w.revenueCents)} of revenue. ` : ""}
+        That is {w.wins} won project{w.wins === 1 ? "" : "s"} of {usd(a.avgProjectValueCents)} a month. At a {pctText(a.winRateBps)} win rate that takes {w.bids} bids, about {w.sellingHours} hours of selling against the {hoursAvailable} you have.
+      </p>
+      <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-muted tabular">
+        <li>
+          At your plan of {a.bidsPerMonth} bids a month you would win about {w.atPlan.wins} and invoice about {usd(w.atPlan.revenueCents)} (roughly {usd(w.atPlan.profitCents)} net).
+        </li>
+        <li>
+          To get there with {a.bidsPerMonth} bids you would need {w.atPlan.winRateNeededBps === null ? "a win rate above 100%, which is not possible" : `a ${pctText(w.atPlan.winRateNeededBps)} win rate`}, or projects averaging {usd(w.atPlan.projectValueNeededCents)}.
+        </li>
+        <li>
+          With all your selling time ({w.capacityBids} bids a month) you would need {w.atCapacity.winRateNeededBps === null ? "a win rate above 100%, which is not possible" : `a ${pctText(w.atCapacity.winRateNeededBps)} win rate`}, or projects averaging {usd(w.atCapacity.projectValueNeededCents)}.
+        </li>
+      </ul>
+    </GlassPanel>
+  );
+}
+
+/** The revenue goal and the net-profit goal, in plain words: wins, bids, hours, and what would have to change. */
+export function GoalMathPanel({ revenueGoalCents, profitGoalCents, a }: { revenueGoalCents: number; profitGoalCents: number; a: GoalAssumptions }) {
+  return (
+    <div className="space-y-4" data-testid="goal-math">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TakesCard w={whatItTakes("revenue", revenueGoalCents, a)} a={a} label={`${usd(revenueGoalCents)} a month in revenue`} />
+        <TakesCard w={whatItTakes("profit", profitGoalCents, a)} a={a} label={`${usd(profitGoalCents)} a month in net profit`} />
+      </div>
+      <p className="text-[12px] text-ink-muted">Average project value, win rate, net margin, bids and selling hours are placeholders you can change under Growth settings. Nothing here is a prediction; it shows the arithmetic.</p>
+    </div>
   );
 }

@@ -1218,6 +1218,9 @@ export type Database = {
       }
       growth_settings: {
         Row: {
+          avg_project_value_cents: number
+          bid_win_rate_bps: number
+          bids_per_month: number
           cac_cents: number
           cash_start_date: string
           cleans_per_cleaner_per_week: number
@@ -1232,10 +1235,12 @@ export type Database = {
           monthly_ad_budget_cents: number
           monthly_churn_bps: number
           monthly_fixed_costs_cents: number
+          net_margin_bps: number
           reply_target_minutes: number
           res_visit_price_cents: number
           res_visits_per_month: number
           residential_target_cents: number
+          selling_hours_per_week: number
           selling_minutes_per_bid: number
           start_date: string
           starting_capital_cents: number
@@ -1254,6 +1259,9 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          avg_project_value_cents?: number
+          bid_win_rate_bps?: number
+          bids_per_month?: number
           cac_cents?: number
           cash_start_date?: string
           cleans_per_cleaner_per_week?: number
@@ -1268,10 +1276,12 @@ export type Database = {
           monthly_ad_budget_cents?: number
           monthly_churn_bps?: number
           monthly_fixed_costs_cents?: number
+          net_margin_bps?: number
           reply_target_minutes?: number
           res_visit_price_cents?: number
           res_visits_per_month?: number
           residential_target_cents?: number
+          selling_hours_per_week?: number
           selling_minutes_per_bid?: number
           start_date?: string
           starting_capital_cents?: number
@@ -1290,6 +1300,9 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          avg_project_value_cents?: number
+          bid_win_rate_bps?: number
+          bids_per_month?: number
           cac_cents?: number
           cash_start_date?: string
           cleans_per_cleaner_per_week?: number
@@ -1304,10 +1317,12 @@ export type Database = {
           monthly_ad_budget_cents?: number
           monthly_churn_bps?: number
           monthly_fixed_costs_cents?: number
+          net_margin_bps?: number
           reply_target_minutes?: number
           res_visit_price_cents?: number
           res_visits_per_month?: number
           residential_target_cents?: number
+          selling_hours_per_week?: number
           selling_minutes_per_bid?: number
           start_date?: string
           starting_capital_cents?: number
@@ -3668,6 +3683,7 @@ export type Database = {
         Args: { p_invoice_id: string }
         Returns: undefined
       }
+      commercial_goal_inputs: { Args: never; Returns: Json }
       complete_job: { Args: { p_job_id: string }; Returns: undefined }
       contractor_1099_summary: {
         Args: { p_year: number }
@@ -4194,6 +4210,17 @@ export type Database = {
           p_loser_ratio_x100: number
           p_start_date: string
           p_window_weeks: number
+        }
+        Returns: undefined
+      }
+      save_commercial_goal_assumptions: {
+        Args: {
+          p_avg_project_value_cents: number
+          p_bids_per_month: number
+          p_net_margin_bps: number
+          p_selling_hours_per_week: number
+          p_selling_minutes_per_bid: number
+          p_win_rate_bps: number
         }
         Returns: undefined
       }

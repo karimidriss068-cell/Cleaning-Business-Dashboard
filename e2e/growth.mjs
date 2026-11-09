@@ -36,8 +36,6 @@ const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { pe
 const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok: Boolean(ok), detail: String(detail) });
 const MARK = "E2E-GROWTH campaign";
-const SEED_LO = "5eed0000-0000-0000-0000-000000000000";
-const SEED_HI = "5eed0001-0000-0000-0000-000000000000";
 const GROWTH_PHONE = "+13325550317";
 const t0 = new Date().toISOString();
 const nyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
@@ -107,7 +105,6 @@ async function signIn(ctx, email, password, landing) {
 }
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 const toast = (page, text) => page.getByText(text).first().waitFor({ timeout: 10000 });
-const lastLine = (text) => text.trim().split("\n").pop().trim();
 
 try {
   // ================================================================ admin, desktop
@@ -119,7 +116,7 @@ try {
   await card.waitFor({ timeout: 15000 });
   check("Command Center shows the growth card", (await card.count()) === 1);
   const cardText = await card.innerText();
-  check("card: revenue vs milestone, clients per segment, leads per week", /revenue,/i.test(cardText) && /Residential recurring/.test(cardText) && /Commercial accounts/.test(cardText) && /leads per week/i.test(cardText), cardText.slice(0, 200));
+  check("card: revenue vs milestone, projects won and bids sent against what is needed, commercial only", /revenue,/i.test(cardText) && /projects won this month/i.test(cardText) && /bids sent this month/i.test(cardText) && /needed/.test(cardText) && !/residential/i.test(cardText), cardText.slice(0, 200));
   check("card: pace status is a text label", /Starts |Ahead of pace|On track|Behind pace/.test(cardText));
   check("card: demo data is labeled", /Includes demo data/.test(cardText));
   check("card links to leads, invoices and the plan", (await card.locator('a[href="/leads"], a[href="/invoices"], a[href="/growth"]').count()) === 3);
@@ -136,23 +133,36 @@ try {
   check("cash panel shows runway", /Runway/.test(await page.getByTestId("cash-panel").innerText()));
   await page.goto(`${base}/growth/settings`, { waitUntil: "networkidle" });
 
-  // -- assumptions: editing changes what the plan needs
-  const needBefore = lastLine(await page.getByTestId("needs-residential-clients").innerText());
-  await page.fill("#as-price", "200");
-  await page.fill("#as-close", "25");
-  const needAfter = lastLine(await page.getByTestId("needs-residential-clients").innerText());
-  check("residential clients needed updates live ($200 x 2 visits: 16)", needBefore !== needAfter && needAfter === "16", `${needBefore} -> ${needAfter}`);
-  check("leads per week updates live", lastLine(await page.getByTestId("needs-leads-needed").innerText()) !== "", "");
+  // -- assumptions: bad input is rejected inline, good input is stored in basis points
   await page.fill("#as-close", "0");
   await page.click('[data-testid="save-growth-assumptions"]');
   check("a 0% close rate is rejected inline", (await page.getByText("Enter a percent from 0.01 to 100").count()) >= 1);
   await page.fill("#as-close", "25");
   await page.click('[data-testid="save-growth-assumptions"]');
   await toast(page, "Assumptions saved");
-  const { data: s1 } = await db.from("growth_settings").select("res_visit_price_cents, close_rate_bps").single();
-  check("assumptions saved in cents and basis points", s1.res_visit_price_cents === 20000 && s1.close_rate_bps === 2500, JSON.stringify(s1));
+  const { data: s1 } = await db.from("growth_settings").select("close_rate_bps").single();
+  check("assumptions saved in basis points", s1.close_rate_bps === 2500, JSON.stringify(s1));
   await page.reload({ waitUntil: "networkidle" });
-  check("assumptions persist after a reload", (await page.inputValue("#as-price")) === "200" && (await page.inputValue("#as-close")) === "25");
+  check("assumptions persist after a reload", (await page.inputValue("#as-close")) === "25");
+
+  // -- commercial goal assumptions: placeholders, stored in cents and basis points, and they drive the math
+  await page.fill("#cg-win", "0");
+  await page.click('[data-testid="save-commercial-goal"]');
+  check("a 0% win rate is rejected inline", (await page.getByText("Enter a percent from 0.01 to 100").count()) >= 1);
+  await page.fill("#cg-avg", "5000");
+  await page.fill("#cg-win", "20");
+  await page.fill("#cg-margin", "30");
+  await page.fill("#cg-bids", "6");
+  await page.click('[data-testid="save-commercial-goal"]');
+  await toast(page, "Goal assumptions saved");
+  const { data: cg } = await db.from("growth_settings").select("avg_project_value_cents, bid_win_rate_bps, net_margin_bps, bids_per_month, residential_target_cents").single();
+  check("goal assumptions saved in cents and basis points; goal is commercial only", cg.avg_project_value_cents === 500000 && cg.bid_win_rate_bps === 2000 && cg.net_margin_bps === 3000 && cg.bids_per_month === 6 && cg.residential_target_cents === 0, JSON.stringify(cg));
+  await page.goto(`${base}/growth`, { waitUntil: "networkidle" });
+  await openTab("What it takes");
+  const takes = await page.getByTestId("goal-math").innerText();
+  check("what it takes shows revenue and net profit goals in plain words", (await page.getByTestId("takes-revenue-line").count()) === 1 && (await page.getByTestId("takes-profit-line").count()) === 1 && /net profit at a 30% margin means/.test(takes) && /bids, about/.test(takes), takes.slice(0, 200));
+  check("it names the win rate or project size that would be needed", /win rate/.test(takes) && /projects averaging/.test(takes));
+  await page.goto(`${base}/growth/settings`, { waitUntil: "networkidle" });
 
   // -- milestones: a bad set is rejected, a good change is stored in cents
   const lastBox = page.locator("#plan-m5");
@@ -405,7 +415,7 @@ try {
   check("staff can't add an expense, edit the gates or save the test", (await sp.getByTestId("add-expense").count()) === 0 && (await sp.getByTestId("save-gates").count()) === 0 && (await sp.getByTestId("save-channel-test").count()) === 0);
   check("staff still see the recommendation, but can't log a decision", (await sp.getByTestId("recommendation").count()) === 1 && (await sp.getByTestId("log-recommendation").count()) === 0);
   await sp.goto(`${base}/growth/settings`, { waitUntil: "networkidle" });
-  check("staff fields on the settings page are disabled", await sp.locator("#as-price").isDisabled());
+  check("staff fields on the settings page are disabled", await sp.locator("#cg-avg").isDisabled());
   await sctx.close();
 
   // ================================================================ cleaner
