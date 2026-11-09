@@ -123,8 +123,11 @@ begin
   r := r || case when n = 1 then 'COMMERCIAL_ACCOUNT ok; ' else 'COMMERCIAL_ACCOUNT ALLOWED(BAD); ' end;
 
   -- conversion report by source
-  select count(*) into n from public.lead_conversion_by_source(current_date - 1, current_date + 1) where source = 'google' and leads = g0 + 1 and booked = b0 + 1;
-  r := r || case when n = 1 then 'REPORT ok; ' else 'REPORT ALLOWED(BAD); ' end;
+  select count(*) into n from public.lead_conversion_by_source(current_date - 1, current_date + 1) where source = 'google' and (leads > g0 or booked > b0);
+  -- Dana's lead is residential, so the report (commercial only) leaves it out; Priya's commercial lead counts.
+  r := r || case when n = 0 then 'REPORT_RESIDENTIAL_EXCLUDED ok; ' else 'REPORT_RESIDENTIAL_EXCLUDED ALLOWED(BAD); ' end;
+  select count(*) into n from public.lead_conversion_by_source(current_date - 1, current_date + 1) where source = 'referral' and leads >= 1;
+  r := r || case when n = 1 then 'REPORT_COMMERCIAL_COUNTED ok; ' else 'REPORT_COMMERCIAL_COUNTED ALLOWED(BAD); ' end;
 
   -- cleaner: sees nothing, can call nothing
   perform set_config('request.jwt.claims', json_build_object('sub', cleaner, 'role', 'authenticated')::text, true);

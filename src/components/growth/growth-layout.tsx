@@ -18,6 +18,7 @@ const toneText: Record<NonNullable<GrowthKpi["tone"]>, string> = {
 
 export const GROWTH_SECTIONS = [
   { id: "pace", label: "Pace" },
+  { id: "projects", label: "Bids" },
   { id: "money", label: "Money" },
   { id: "acquisition", label: "Acquisition" },
   { id: "funnel", label: "Funnel" },

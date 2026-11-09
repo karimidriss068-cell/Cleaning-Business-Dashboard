@@ -30,6 +30,8 @@ import { DemoDataPill } from "@/components/growth/demo-pill";
 import { CapacityPanel, CashPanel, ScaleLightPanel } from "@/components/growth/scale-light-panel";
 import { longDate, money, monthLabel, paceSentence } from "@/components/growth/format";
 import { monthShort } from "@/lib/payouts";
+import { CashForecastPanel, SalesMetricsPanel } from "@/components/growth/commercial-panels";
+import { loadCommercialMetrics } from "@/lib/metrics-data";
 import { DemoAnalytics } from "@/components/analytics/demo-analytics";
 
 export const metadata: Metadata = { title: "Growth" };
@@ -51,6 +53,7 @@ export default async function GrowthPage() {
   const snapshot = await loadGrowthSnapshot(ctx.supabase);
   const [replay, byChannel] = await Promise.all([loadReplay(ctx.supabase, snapshot.today, snapshot.goal.milestones), loadChannelStream(ctx.supabase, snapshot.today)]);
   const settings = await loadGrowthSettings(ctx.supabase);
+  const commercial = ctx.isAdmin ? await loadCommercialMetrics(ctx.supabase, snapshot.cash?.onHandCents ?? null) : null;
   const canEdit = ctx.isAdmin;
   const { pace, ads, goal } = snapshot;
   const milestoneRows = goal.milestones;
@@ -159,6 +162,18 @@ export default async function GrowthPage() {
         </div> },
           { key: "north", label: "North star", content: <TiersPanel snapshot={snapshot} /> },
           { key: "forecast", label: "What each tier takes", content: <ForecastPanel snapshot={snapshot} /> },
+        ]}
+      />
+
+      <GrowthBlock
+        id="projects"
+        title="Bids and projects"
+        info="How the bids are doing and what the next 90 days of cash look like. Owner and admin only: it uses cost, margin and cash."
+        tabs={commercial ? [
+          { key: "sales", label: "Sales metrics", content: <SalesMetricsPanel m={commercial.sales} sellingMinutesPerBid={commercial.sellingMinutesPerBid} sellingRateCents={commercial.sellingRateCents} /> },
+          { key: "cash", label: "Cash forecast", content: commercial.forecast ? <CashForecastPanel forecast={commercial.forecast} /> : lockedPanel("Cash forecast", "The cash forecast needs the cash settings.") },
+        ] : [
+          { key: "locked", label: "Sales metrics", content: lockedPanel("Bids and projects", "Bid values, margins and cash are only for the owner or an admin.") },
         ]}
       />
 

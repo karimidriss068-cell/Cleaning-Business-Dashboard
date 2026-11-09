@@ -13,6 +13,8 @@ import { FailedSyncsCard } from "@/components/ghl/failed-syncs-card";
 import { loadSyncStatus } from "@/lib/ghl/status-data";
 import { loadAiSummary } from "@/lib/ai/usage-data";
 import { AiBudgetBanner } from "@/components/ai/budget-banner";
+import { CashForecastBanner } from "@/components/growth/cash-forecast-banner";
+import { loadCommercialMetrics } from "@/lib/metrics-data";
 import { balanceCents, invoiceNumberLabel } from "@/lib/invoices";
 import { marginBps, monthShort } from "@/lib/payouts";
 import { PageHeader } from "@/components/shell/page-header";
@@ -130,6 +132,7 @@ export default async function CommandCenterPage() {
   if (failed?.error) throw new Error(`Command Center query failed: ${failed.error.message}`);
 
   const replay = await loadReplay(supabase, today, growth.goal.milestones);
+  const cashForecast = profile.role === "owner" || profile.role === "admin" ? await loadCommercialMetrics(supabase, growth.cash?.onHandCents ?? null).then((m) => m.forecast).catch(() => null) : null;
   const jobs = jobsRes.data ?? [];
   const live = jobs.filter((j) => j.status !== "cancelled");
   const sparkDays = dayRange(sparkStart, today);
@@ -275,6 +278,8 @@ export default async function CommandCenterPage() {
       <GrowthCard snapshot={growth} index={4} />
 
       <RevenueByChannelPanel data={byChannel} index={5} />
+
+      {cashForecast && <CashForecastBanner forecast={cashForecast} />}
 
       {aiSummary && <AiBudgetBanner summary={aiSummary} />}
 

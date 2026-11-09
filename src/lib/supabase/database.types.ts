@@ -1236,6 +1236,7 @@ export type Database = {
           res_visit_price_cents: number
           res_visits_per_month: number
           residential_target_cents: number
+          selling_minutes_per_bid: number
           start_date: string
           starting_capital_cents: number
           test_daily_after_cents: number
@@ -1271,6 +1272,7 @@ export type Database = {
           res_visit_price_cents?: number
           res_visits_per_month?: number
           residential_target_cents?: number
+          selling_minutes_per_bid?: number
           start_date?: string
           starting_capital_cents?: number
           test_daily_after_cents?: number
@@ -1306,6 +1308,7 @@ export type Database = {
           res_visit_price_cents?: number
           res_visits_per_month?: number
           residential_target_cents?: number
+          selling_minutes_per_bid?: number
           start_date?: string
           starting_capital_cents?: number
           test_daily_after_cents?: number

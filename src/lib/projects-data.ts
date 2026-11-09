@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { projectMoney, type ProjectMoney } from "@/lib/projects";
 import type { Milestone, ProjectStatus } from "@/lib/schemas/projects";
+import type { ProjectFact } from "@/lib/pipeline-metrics";
 
 export type ProjectInvoice = { id: string; number: number; status: string; milestone: Milestone; subtotalCents: number; discountCents: number; totalCents: number; paidCents: number };
 export type ProjectDay = {
@@ -141,4 +142,33 @@ export async function loadCleaners(supabase: SupabaseClient<Database>): Promise<
   const { data, error } = await supabase.from("subcontractors").select("id, display_name").eq("status", "active").order("display_name");
   if (error) throw new Error(`Cleaners query failed: ${error.message}`);
   return (data ?? []).map((s) => ({ id: s.id, name: s.display_name }));
+}
+
+/** The plain facts the sales metrics and the cash forecast need from every project (owner and admin only). */
+export async function loadProjectFacts(supabase: SupabaseClient<Database>): Promise<ProjectFact[]> {
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_SELECT + ", lead:leads(created_at, closed_at)")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`Projects query failed: ${error.message}`);
+  const rows = (data ?? []) as unknown as (RawProject & { lead: { created_at: string; closed_at: string | null } | null })[];
+  const agg = await aggregates(supabase, rows.map((r) => r.id));
+  return rows.map((p) => {
+    const invs = agg.invoices.filter((i) => i.project_id === p.id);
+    const m = moneyFor(p, agg);
+    return {
+      contractCents: Number(p.contract_cents),
+      depositBps: p.deposit_bps,
+      status: p.status,
+      startsOn: p.starts_on,
+      endsOn: p.ends_on,
+      wonAt: p.lead?.closed_at ?? null,
+      leadCreatedAt: p.lead?.created_at ?? new Date(0).toISOString(),
+      actualCostCents: m.actualCostCents,
+      invoicedCents: m.invoicedCents,
+      depositInvoiced: invs.some((i) => i.milestone === "deposit"),
+      finalInvoiced: invs.some((i) => i.milestone === "final"),
+    };
+  });
 }

@@ -38,7 +38,6 @@ const check = (name, ok, detail = "") => results.push({ name, ok: Boolean(ok), d
 const MARK = "E2E-GROWTH campaign";
 const SEED_LO = "5eed0000-0000-0000-0000-000000000000";
 const SEED_HI = "5eed0001-0000-0000-0000-000000000000";
-let leadRestore = null;
 const GROWTH_PHONE = "+13325550317";
 const t0 = new Date().toISOString();
 const nyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
@@ -206,10 +205,15 @@ try {
   check("scale light is red when cash is under the buffer", (await light.getAttribute("data-status")) === "red");
   check("it names the cash condition as blocking", (await page.getByTestId("condition-cash").getAttribute("data-state")) === "fail" && /Blocking/.test(await page.getByTestId("condition-cash").innerText()));
   check("cash panel warns about the buffer", /minimum buffer/.test(await page.getByTestId("cash-panel").innerText()));
+  await openTab("Cash forecast");
+  check("the 30/60/90-day forecast is shown and flags every band under the buffer", (await page.getByTestId("cash-forecast").locator('[data-below="true"]').count()) === 3);
+  await page.goto(`${base}/command-center`, { waitUntil: "networkidle" });
+  check("the Command Center warns that the forecast dips under the buffer", (await page.getByTestId("cash-forecast-banner").count()) === 1);
   await page.goto(`${base}/growth/settings`, { waitUntil: "networkidle" });
   await page.fill("#cash-buffer", "1000");
   await page.click('[data-testid="save-cash-settings"]');
   await toast(page, "Cash settings saved");
+  await page.goto(`${base}/growth`, { waitUntil: "networkidle" });
   await page.goto(`${base}/growth`, { waitUntil: "networkidle" });
   check("cash condition passes again with a $1,000 buffer", (await page.getByTestId("condition-cash").getAttribute("data-state")) !== "fail");
   const sl = await page.getByTestId("scale-light").innerText();
@@ -234,6 +238,11 @@ try {
   await toast(page, "Expense deleted");
   check("expense deleted", ((await db.from("expenses").select("id").eq("description", "E2E-GROWTH expense")).data ?? []).length === 0);
 
+  // -- sales metrics: sample sizes and the low-sample flag
+  await openTab("Sales metrics");
+  check("sales metrics show bids sent and flag low samples", (await page.getByTestId("sales-metrics").count()) === 1 && /Low sample/.test(await page.getByTestId("sales-metrics").innerText()) && (await page.getByTestId("m-win-count").count()) === 1);
+  check("it says how many closed bids are needed", /of 10 closed bids needed/.test(await page.getByTestId("closed-bids").innerText()));
+
   // -- tiers: three side by side, track another
   await openTab("North star");
   check("three tiers are shown side by side", (await page.getByTestId("tiers-panel").locator('[data-testid^="tier-"]').count()) === 3);
@@ -249,8 +258,12 @@ try {
   await page.click('[data-testid="save-tiers"]');
   await toast(page, "Tiers saved");
   check("tracking another tier is saved", (await db.from("growth_settings").select("tier").single()).data.tier === "strong");
+  // The form remounts when the saved values come back; typing before that loses the input.
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(600);
   await page.fill("#tier-strong", "40000");
   await page.click('[data-testid="save-tiers"]');
+  await page.getByText("The strong tier must be above the base tier").first().waitFor({ timeout: 10000 }).catch(() => {});
   check("a strong tier at or below the base tier is rejected inline", (await page.getByText("The strong tier must be above the base tier").count()) >= 1);
   await page.goto(`${base}/growth`, { waitUntil: "networkidle" });
   await openTab("North star");
@@ -332,7 +345,6 @@ try {
   if (owned?.length) throw new Error(`refusing: ${GROWTH_PHONE} belongs to an existing contact`);
   const { data: c0 } = await db.from("contacts").insert({ first_name: "Gail", last_name: "Growthtest", phone: GROWTH_PHONE, type: "commercial" }).select("id").single();
   const { data: lead } = await db.from("leads").insert({ contact_id: c0.id, service_type: "commercial", stage: "new", source: "referral" }).select("id, channel, creative").single();
-  leadRestore = { id: lead.id, channel: lead.channel, creative: lead.creative };
   await page.goto(`${base}/leads`, { waitUntil: "networkidle" });
   await page.locator(`[data-lead-card="${lead.id}"]`).getByRole("button").first().click();
   await page.getByLabel("Ad attribution").waitFor({ timeout: 10000 });
@@ -380,6 +392,7 @@ try {
   await openTab("Milestones", sp);
   check("staff can read the plan", (await sp.getByTestId("milestone-list").locator("li").count()) === 6);
   check("staff have no save buttons or spend entry", (await sp.locator('[data-testid^="save-"], [data-testid="add-ad-spend"], [data-testid="add-campaign"]').count()) === 0);
+  check("staff see no sales metrics or cash forecast", (await sp.getByTestId("sales-metrics").count()) === 0 && (await sp.getByTestId("cash-forecast").count()) === 0);
   check("staff see no cash or scale light", (await sp.getByTestId("cash-panel").count()) === 0 && (await sp.getByTestId("scale-light").count()) === 0 && /only the owner or an admin sees it/.test(staffText));
   await openTab("North star", sp);
   const tiersSeen = (await sp.getByTestId("tiers-panel").count()) === 1;
