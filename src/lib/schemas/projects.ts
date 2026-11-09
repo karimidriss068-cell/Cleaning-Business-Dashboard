@@ -24,7 +24,7 @@ export const createProjectSchema = z
   })
   .refine((v) => !v.startsOn || !v.endsOn || v.endsOn >= v.startsOn, { path: ["endsOn"], message: "The end can't be before the start" });
 
-export const projectStatusSchema = z.object({ projectId: uuid, status: z.enum(["in_progress", "completed", "cancelled"]), expectedUpdatedAt: timestamp });
+export const projectStatusSchema = z.object({ projectId: uuid, status: z.enum(["in_progress", "completed", "cancelled"]), expectedUpdatedAt: timestamp, coiOverrideReason: z.string().trim().min(3, "Give a reason, at least a few words").max(300).optional() });
 
 export const projectInvoiceSchema = z
   .object({ projectId: uuid, milestone: z.enum(MILESTONES), amountCents: dollars(1_000_000_000, "Enter an amount in dollars").optional() })

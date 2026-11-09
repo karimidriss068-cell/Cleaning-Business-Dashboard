@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { nyToday } from "@/lib/format";
 import { projectMoney, type ProjectMoney } from "@/lib/projects";
 import type { Milestone, ProjectStatus } from "@/lib/schemas/projects";
 import type { ProjectFact } from "@/lib/pipeline-metrics";
@@ -37,6 +38,8 @@ export type ProjectDetail = {
   days: ProjectDay[];
   costs: ProjectCost[];
   money: ProjectMoney;
+  /** Whether the client needs a certificate of insurance on file before the project starts, and whether a valid one is. */
+  coi: { required: boolean; valid: boolean; overrideReason: string | null };
 };
 export type ProjectSummary = { id: string; number: number; title: string; accountName: string; status: ProjectStatus; contractCents: number; money: ProjectMoney };
 export type CleanerOption = { id: string; name: string };
@@ -45,13 +48,13 @@ const sumInvoice = (i: { subtotal_cents: number; discount_cents: number }) => Nu
 
 type RawProject = {
   id: string; project_number: number; title: string; status: ProjectStatus; updated_at: string; contract_cents: number; deposit_bps: number; bid_version: number;
-  estimated_cost_cents: number; estimated_margin_bps: number; starts_on: string | null; ends_on: string | null; bid_id: string; lead_id: string;
+  estimated_cost_cents: number; estimated_margin_bps: number; starts_on: string | null; ends_on: string | null; bid_id: string; lead_id: string; account_id: string; coi_override_reason: string | null;
   account: { name: string } | null; bid: { bid_number: number } | null;
   contact: { first_name: string; last_name: string | null; address_line1: string | null; zip: string | null; borough: string | null } | null;
   property: { address_line1: string; zip: string; borough: string } | null;
 };
 const PROJECT_SELECT =
-  "id, project_number, title, status, updated_at, contract_cents, deposit_bps, bid_version, estimated_cost_cents, estimated_margin_bps, starts_on, ends_on, bid_id, lead_id, " +
+  "id, project_number, title, status, updated_at, contract_cents, deposit_bps, bid_version, estimated_cost_cents, estimated_margin_bps, starts_on, ends_on, bid_id, lead_id, account_id, coi_override_reason, " +
   "account:accounts(name), bid:bids(bid_number), contact:contacts(first_name, last_name, address_line1, zip, borough), property:properties(address_line1, zip, borough)";
 
 async function aggregates(supabase: SupabaseClient<Database>, ids: string[]) {
@@ -106,6 +109,12 @@ export async function loadProject(supabase: SupabaseClient<Database>, id: string
   if (!data) return null;
   const p = data as unknown as RawProject;
   const agg = await aggregates(supabase, [p.id]);
+  const [req, docs] = await Promise.all([
+    supabase.from("account_compliance").select("coi_required").eq("account_id", p.account_id).maybeSingle(),
+    supabase.from("compliance_documents").select("kind, account_id, project_id, expires_on").eq("kind", "client_coi").or(`account_id.eq.${p.account_id},project_id.eq.${p.id}`),
+  ]);
+  const today = nyToday();
+  const valid = (docs.data ?? []).some((d) => d.expires_on === null || d.expires_on >= today);
   const addr = p.property ? [p.property.address_line1, p.property.borough.replace("_", " "), p.property.zip].join(", ") : null;
   return {
     id: p.id,
@@ -134,6 +143,7 @@ export async function loadProject(supabase: SupabaseClient<Database>, id: string
     })),
     costs: agg.costs.map((c) => ({ id: c.id, category: c.category, description: c.description, amountCents: Number(c.amount_cents), incurredOn: c.incurred_on })),
     money: moneyFor(p, agg),
+    coi: { required: req.data?.coi_required === true, valid, overrideReason: p.coi_override_reason },
   };
 }
 

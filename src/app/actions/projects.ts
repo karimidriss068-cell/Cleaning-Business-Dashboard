@@ -39,7 +39,7 @@ export async function setProjectStatus(input: unknown): Promise<FinanceResult> {
   if (!p.success) return invalid(first(p.error));
   const ctx = await financeContext();
   if (!ctx) return notSignedIn;
-  const { error } = await ctx.supabase.rpc("set_project_status", { p_project_id: p.data.projectId, p_status: p.data.status, p_expected_updated_at: p.data.expectedUpdatedAt });
+  const { error } = await ctx.supabase.rpc("set_project_status", { p_project_id: p.data.projectId, p_status: p.data.status, p_expected_updated_at: p.data.expectedUpdatedAt, p_coi_override_reason: p.data.coiOverrideReason });
   if (error) return mapFinanceError(error);
   refresh(p.data.projectId);
   return { ok: true };

@@ -26,7 +26,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <ArrowLeft className="size-3.5" aria-hidden /> Projects
       </Link>
       <PageHeader eyebrow={`Project ${project.number}`} title={project.title} description={`For ${project.accountName}.`} />
-      <ProjectView project={project} cleaners={cleaners} />
+      <ProjectView project={project} cleaners={cleaners} isOwner={ctx.role === "owner"} />
     </div>
   );
 }

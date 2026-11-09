@@ -33,7 +33,7 @@ function Row({ label, value, strong, testId }: { label: string; value: React.Rea
 }
 
 /** A project: money and milestone invoices, work days and crew, project costs, and profit against the bid. */
-export function ProjectView({ project, cleaners }: { project: ProjectDetail; cleaners: CleanerOption[] }) {
+export function ProjectView({ project, cleaners, isOwner }: { project: ProjectDetail; cleaners: CleanerOption[]; isOwner: boolean }) {
   const { run, pending } = useFinanceAction();
   const m = project.money;
   const open = project.status === "scheduled" || project.status === "in_progress";
@@ -84,7 +84,9 @@ export function ProjectView({ project, cleaners }: { project: ProjectDetail; cle
     if (c === null || c <= 0) return setError("Enter the cost in dollars, like 120.");
     run(() => recordProjectCost({ projectId: project.id, category: costCategory, amountCents: c, date: costDate, description: costNote || undefined }), "Cost recorded", () => { setCostAmount(""); setCostNote(""); }, fail);
   }
-  const status = (to: "in_progress" | "completed" | "cancelled", msg: string) => run(() => setProjectStatus({ projectId: project.id, status: to, expectedUpdatedAt: project.updatedAt }), msg, undefined, fail);
+  const [coiReason, setCoiReason] = useState("");
+  const status = (to: "in_progress" | "completed" | "cancelled", msg: string, coiOverrideReason?: string) => run(() => setProjectStatus({ projectId: project.id, status: to, expectedUpdatedAt: project.updatedAt, coiOverrideReason }), msg, undefined, fail);
+  const coiMissing = project.status === "scheduled" && project.coi.required && !project.coi.valid;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -264,7 +266,23 @@ export function ProjectView({ project, cleaners }: { project: ProjectDetail; cle
             <Row label="Planned" value={project.startsOn ? `${formatCalendarDate(project.startsOn)}${project.endsOn ? ` to ${formatCalendarDate(project.endsOn)}` : ""}` : "No dates yet"} />
             <Row label="From" value={<Link href={`/bids/${project.bidId}`} className="text-brand-text underline">Bid {project.bidNumber}, version {project.bidVersion}</Link>} />
           </dl>
-          {project.status === "scheduled" && <Button type="button" onClick={() => status("in_progress", "Project started")} disabled={pending} className="h-11 w-full md:h-9" data-testid="pj-start">Start the project</Button>}
+          {coiMissing && (
+            <div role="alert" className="space-y-2 rounded-md border border-warning-fill/50 bg-warning-soft p-3 text-[13px] text-ink" data-testid="pj-coi-warning">
+              <p><strong className="font-semibold">No valid certificate of insurance on file.</strong> This client requires one before work starts.{" "}
+                <Link href="/settings/compliance" className="text-brand-text underline">Add it in Compliance documents</Link>.</p>
+              {isOwner ? (
+                <>
+                  <Label htmlFor="pj-coi-reason" className="text-[12px]">Start anyway, because</Label>
+                  <Input id="pj-coi-reason" value={coiReason} onChange={(e) => setCoiReason(e.target.value)} maxLength={300} className="h-11 md:h-9" />
+                  <Button type="button" variant="secondary" disabled={pending || coiReason.trim().length < 3} onClick={() => status("in_progress", "Project started without a certificate", coiReason.trim())} className="h-11 w-full md:h-9" data-testid="pj-start-anyway">Start without the certificate</Button>
+                </>
+              ) : (
+                <p className="text-ink-muted">Only the owner can start a project without it.</p>
+              )}
+            </div>
+          )}
+          {project.status === "scheduled" && !coiMissing && <Button type="button" onClick={() => status("in_progress", "Project started")} disabled={pending} className="h-11 w-full md:h-9" data-testid="pj-start">Start the project</Button>}
+          {project.coi.overrideReason && <p className="text-[12px] text-ink-muted" data-testid="pj-coi-override">Started without a certificate: {project.coi.overrideReason}</p>}
           {project.status === "in_progress" && <Button type="button" onClick={() => status("completed", "Project completed")} disabled={pending} className="h-11 w-full md:h-9" data-testid="pj-complete">Mark completed</Button>}
           {project.status === "completed" && <Button type="button" variant="secondary" onClick={() => status("in_progress", "Project reopened")} disabled={pending} className="h-11 w-full md:h-9">Reopen</Button>}
           {open && <Button type="button" variant="ghost" onClick={() => status("cancelled", "Project cancelled")} disabled={pending} className="h-11 w-full md:h-9">Cancel the project</Button>}

@@ -66,6 +66,13 @@ async function cleanBidRows() {
   runSql(`delete from public.invoices where project_id in (select p.id from public.projects p join public.leads l on l.id = p.lead_id join public.contacts c on c.id = l.contact_id where c.phone = '${BID_PHONE}');`);
   const { data: contacts } = await db.from("contacts").select("id, account_id").eq("phone", BID_PHONE);
   for (const c of contacts ?? []) {
+    if (c.account_id) {
+      const { data: docs } = await db.from("compliance_documents").select("id, storage_path").eq("account_id", c.account_id);
+      if (docs?.length) {
+        await db.storage.from("compliance-documents").remove(docs.map((d) => d.storage_path));
+        await db.from("compliance_documents").delete().in("id", docs.map((d) => d.id));
+      }
+    }
     const { data: ls } = await db.from("leads").select("id").eq("contact_id", c.id);
     for (const l of ls ?? []) {
       const { data: pjs } = await db.from("projects").select("id").eq("lead_id", l.id);
@@ -89,7 +96,7 @@ async function cleanup() {
   await cleanBidRows();
   await db.from("pricing_rules").update({ ...rulesBefore }).eq("id", true);
   for (const r of ratesBefore ?? []) await db.from("pricing_space_rates").update(r).eq("space_type", r.space_type);
-  await db.from("finance_log").delete().in("entity", ["pricing", "bid", "project"]).gte("occurred_at", t0);
+  await db.from("finance_log").delete().in("entity", ["pricing", "bid", "project", "compliance"]).gte("occurred_at", t0);
   await db.from("finance_log").delete().eq("entity", "invoice").gte("occurred_at", t0).contains("detail", { from: "project" });
   for (const u of users) {
     await db.from("profiles").delete().eq("user_id", u.id);
@@ -314,6 +321,36 @@ try {
   const { data: exp } = await db.from("expenses").select("project_id, amount_cents").eq("project_id", projectId);
   check("the cost is stored on the project in cents", exp?.length === 1 && exp[0].amount_cents === 12000);
 
+  // compliance: a client that requires a certificate can't start without one
+  const accountId = proj.account_id;
+  await bp.goto(`${base}/settings/compliance`, { waitUntil: "networkidle" });
+  check("the owner sees the compliance page, with nothing expiring yet for this client", (await bp.getByTestId("compliance-alerts").count()) === 1);
+  await bp.getByTestId(`coi-required-${accountId}`).click();
+  await bp.getByText("Certificate now required").waitFor({ timeout: 15000 });
+  check("the client is marked as needing a certificate", (await db.from("account_compliance").select("coi_required").eq("account_id", accountId).single()).data.coi_required === true);
+  await bp.goto(`${base}/projects/${projectId}`, { waitUntil: "networkidle" });
+  check("the project warns that no valid certificate is on file", await bp.getByTestId("pj-coi-warning").isVisible());
+  check("and the normal start button is gone", (await bp.getByTestId("pj-start").count()) === 0);
+  check("the owner can start anyway only with a reason", await bp.getByTestId("pj-start-anyway").isDisabled());
+  await bp.goto(`${base}/settings/compliance`, { waitUntil: "networkidle" });
+  await bp.locator("#cp-title").fill("E2E Atlas certificate");
+  await bp.getByRole("combobox", { name: "Client" }).click();
+  await bp.getByRole("option", { name: "E2E Atlas Builders" }).click();
+  const soon = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+  await bp.locator("#cp-expires").fill(soon);
+  await bp.locator("#cp-file").setInputFiles({ name: "coi.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 e2e") });
+  await bp.getByTestId("compliance-upload").click();
+  await bp.getByText("Document saved").waitFor({ timeout: 20000 });
+  const { data: cdoc } = await db.from("compliance_documents").select("kind, account_id, expires_on, storage_path").eq("account_id", accountId).single();
+  check("the certificate is stored for the client with its expiry", cdoc.kind === "client_coi" && cdoc.expires_on === soon && cdoc.storage_path.startsWith("client_coi/"), JSON.stringify(cdoc));
+  await bp.getByTestId("compliance-row").first().waitFor({ timeout: 10000 });
+  check("it is listed and flagged as expiring within 30 days", /E2E Atlas certificate/.test(await bp.getByTestId("compliance-list").innerText()) && /within 30 days/i.test(await bp.getByTestId("compliance-list").innerText()));
+  check("the expiring-soon list names it", /E2E Atlas certificate/.test(await bp.getByTestId("compliance-alerts").innerText()));
+  await bp.goto(`${base}/command-center`, { waitUntil: "networkidle" });
+  check("the Command Center warns that it expires soon", /E2E Atlas certificate/.test(await bp.getByTestId("compliance-alerts-card").innerText()));
+  await bp.goto(`${base}/projects/${projectId}`, { waitUntil: "networkidle" });
+  check("with a valid certificate the warning is gone and the project can start", (await bp.getByTestId("pj-coi-warning").count()) === 0 && (await bp.getByTestId("pj-start").count()) === 1);
+
   // status
   await bp.getByTestId("pj-start").click();
   await bp.getByText("Project started").waitFor({ timeout: 15000 });
@@ -351,12 +388,21 @@ try {
   await stp.goto(`${base}/projects/${projectId}`);
   await stp.waitForURL(/\/leads/, { timeout: 10000 }).catch(() => {});
   check("staff opening a project are sent to the pipeline", new URL(stp.url()).pathname === "/leads");
+  await stp.goto(`${base}/settings/compliance`);
+  await stp.waitForURL(/\/settings$/, { timeout: 10000 }).catch(() => {});
+  check("staff opening compliance documents are sent back to settings", new URL(stp.url()).pathname === "/settings");
+  check("staff see no compliance link in settings", (await stp.getByRole("link", { name: /Compliance documents/ }).count()) === 0);
   const sdb2 = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   await sdb2.auth.signInWithPassword({ email: staff.email, password });
   const { data: sb } = await sdb2.from("bids").select("id");
   const { data: sv } = await sdb2.from("bid_versions").select("id");
   const { data: sproj } = await sdb2.from("projects").select("id");
   check("staff's own API session reads no bids, versions or projects", (sb ?? []).length === 0 && (sv ?? []).length === 0 && (sproj ?? []).length === 0);
+  const { data: scomp } = await sdb2.from("compliance_documents").select("id");
+  const { data: sreq } = await sdb2.from("account_compliance").select("account_id");
+  const slist = await sdb2.storage.from("compliance-documents").list("client_coi");
+  const sopen = await sdb2.storage.from("compliance-documents").createSignedUrl(cdoc.storage_path, 30);
+  check("staff's own API session reads no compliance documents, requirements or files", (scomp ?? []).length === 0 && (sreq ?? []).length === 0 && (slist.data ?? []).length === 0 && !sopen.data?.signedUrl);
   await stctx.close();
 
   // staff and cleaners

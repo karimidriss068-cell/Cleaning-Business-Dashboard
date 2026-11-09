@@ -14,6 +14,32 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_compliance: {
+        Row: {
+          account_id: string
+          coi_required: boolean
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          coi_required?: boolean
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          coi_required?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_compliance_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounts: {
         Row: {
           account_type: string | null
@@ -712,6 +738,83 @@ export type Database = {
           enabled?: boolean
         }
         Relationships: []
+      }
+      compliance_documents: {
+        Row: {
+          account_id: string | null
+          bid_id: string | null
+          contract_status: string | null
+          created_at: string
+          expires_on: string | null
+          id: string
+          issued_on: string | null
+          kind: string
+          notes: string | null
+          project_id: string | null
+          storage_path: string
+          title: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          bid_id?: string | null
+          contract_status?: string | null
+          created_at?: string
+          expires_on?: string | null
+          id?: string
+          issued_on?: string | null
+          kind: string
+          notes?: string | null
+          project_id?: string | null
+          storage_path: string
+          title: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          bid_id?: string | null
+          contract_status?: string | null
+          created_at?: string
+          expires_on?: string | null
+          id?: string
+          issued_on?: string | null
+          kind?: string
+          notes?: string | null
+          project_id?: string | null
+          storage_path?: string
+          title?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compliance_documents_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_documents_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_documents_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compliance_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       consent_records: {
         Row: {
@@ -2786,6 +2889,7 @@ export type Database = {
           account_id: string
           bid_id: string
           bid_version: number
+          coi_override_reason: string | null
           completed_at: string | null
           contact_id: string | null
           contract_cents: number
@@ -2809,6 +2913,7 @@ export type Database = {
           account_id: string
           bid_id: string
           bid_version: number
+          coi_override_reason?: string | null
           completed_at?: string | null
           contact_id?: string | null
           contract_cents: number
@@ -2832,6 +2937,7 @@ export type Database = {
           account_id?: string
           bid_id?: string
           bid_version?: number
+          coi_override_reason?: string | null
           completed_at?: string | null
           contact_id?: string | null
           contract_cents?: number
@@ -4102,6 +4208,21 @@ export type Database = {
         }
         Returns: string
       }
+      record_compliance_document: {
+        Args: {
+          p_account_id?: string
+          p_bid_id?: string
+          p_contract_status?: string
+          p_expires_on?: string
+          p_issued_on?: string
+          p_kind: string
+          p_notes?: string
+          p_project_id?: string
+          p_storage_path: string
+          p_title: string
+        }
+        Returns: string
+      }
       record_expense: {
         Args: {
           p_amount_cents: number
@@ -4145,6 +4266,7 @@ export type Database = {
         Args: { p_storage_path: string; p_subcontractor_id: string }
         Returns: string
       }
+      remove_compliance_document: { Args: { p_id: string }; Returns: string }
       remove_payment_method: { Args: { p_id: string }; Returns: string }
       remove_subcontractor_document: { Args: { p_id: string }; Returns: string }
       reopen_payout: { Args: { p_payout_id: string }; Returns: undefined }
@@ -4306,6 +4428,10 @@ export type Database = {
         Args: { p_expected_updated_at: string; p_invoice_id: string }
         Returns: string
       }
+      set_account_coi_required: {
+        Args: { p_account_id: string; p_required: boolean }
+        Returns: undefined
+      }
       set_ai_kill_switch: { Args: { p_on: boolean }; Returns: undefined }
       set_assignment_pay: {
         Args: { p_assignment_id: string; p_pay_cents: number }
@@ -4324,6 +4450,10 @@ export type Database = {
         Args: { p_done: boolean; p_item_id: string }
         Returns: undefined
       }
+      set_contract_status: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
+      }
       set_integration_secret: {
         Args: { p_provider: string; p_secret: string }
         Returns: undefined
@@ -4334,6 +4464,7 @@ export type Database = {
       }
       set_project_status: {
         Args: {
+          p_coi_override_reason?: string
           p_expected_updated_at: string
           p_project_id: string
           p_status: string
