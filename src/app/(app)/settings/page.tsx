@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { allFontClasses } from "@/lib/theme/fonts";
 import { PageHeader } from "@/components/shell/page-header";
 import { loadSettings } from "@/lib/finance-data";
+import { loadBusinessProfile } from "@/lib/business-profile";
+import { CommercialSwitch } from "@/components/settings/commercial-switch";
 import { ServiceAreaForm } from "@/components/settings/service-area-form";
 import { FinanceSettingsForm } from "@/components/settings/finance-settings-form";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
@@ -24,6 +26,7 @@ export default async function SettingsPage() {
   const isOwner = profile?.role === "owner";
   const canEditFinance = profile?.role === "owner" || profile?.role === "admin";
   const finance = isOffice ? await loadSettings(supabase) : null;
+  const commercialOn = isOffice ? (await loadBusinessProfile()).commercialEnabled : false;
   const { data: profileRow } = isOffice ? await supabase.from("business_profile").select("service_zips, service_cities").maybeSingle() : { data: null };
 
   return (
@@ -34,7 +37,7 @@ export default async function SettingsPage() {
       <section aria-label="Appearance" className="kc-enter rounded-lg border glass-card p-5 md:p-6" style={{ "--i": 1 } as React.CSSProperties}>
         <AppearancePicker />
       </section>
-      {canEditFinance && (
+      {canEditFinance && commercialOn && (
         <Link
           href="/settings/pricing"
           className="kc-enter flex items-center justify-between gap-3 rounded-lg border glass-card p-5 outline-none transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-ring"
@@ -93,6 +96,11 @@ export default async function SettingsPage() {
             <ServiceAreaForm area={{ zips: profileRow.service_zips, cities: profileRow.service_cities }} canEdit={canEditFinance} />
           </section>
         </>
+      )}
+      {isOffice && (
+        <section aria-label="Commercial bidding" className="kc-enter rounded-lg border glass-card p-5 md:p-6" style={{ "--i": 2 } as React.CSSProperties}>
+          <CommercialSwitch enabled={commercialOn} canChange={isOwner} />
+        </section>
       )}
       {finance && (
         <>

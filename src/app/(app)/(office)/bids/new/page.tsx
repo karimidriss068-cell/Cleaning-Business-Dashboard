@@ -1,3 +1,4 @@
+import { requireCommercialOr } from "@/lib/business-profile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner and admin: start a bid for an opportunity (?lead=<id>). */
 export default async function NewBidPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireCommercialOr("/leads");
   const ctx = await financeContext();
   if (!ctx) redirect("/login");
   if (!ctx.isAdmin) redirect("/leads");

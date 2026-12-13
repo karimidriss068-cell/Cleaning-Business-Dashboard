@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { computeBid } from "@/lib/bids";
+import { commercialOffResult } from "@/lib/business-profile";
 import { financeContext } from "@/lib/finance-auth";
 import { loadPricingRules } from "@/lib/pricing-data";
 import { invalid, mapFinanceError, notSignedIn, type FinanceResult } from "@/lib/schemas/finance";
@@ -12,6 +13,8 @@ import { bidStatusSchema, saveBidSchema } from "@/lib/schemas/bids";
 // and works out the margin itself, so the margin floor holds whatever a client sends.
 
 export async function saveBid(input: unknown): Promise<FinanceResult<{ bidId: string; version: number }>> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = saveBidSchema.safeParse(input);
   if (!p.success) return invalid(p.error.issues[0]?.message ?? "Check the bid");
   const ctx = await financeContext();
@@ -47,6 +50,8 @@ export async function saveBid(input: unknown): Promise<FinanceResult<{ bidId: st
 }
 
 export async function setBidStatus(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = bidStatusSchema.safeParse(input);
   if (!p.success) return invalid(p.error.issues[0]?.message ?? "Check the bid");
   const ctx = await financeContext();

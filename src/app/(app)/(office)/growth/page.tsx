@@ -31,6 +31,7 @@ import { CapacityPanel, CashPanel, ScaleLightPanel } from "@/components/growth/s
 import { longDate, money, monthLabel, paceSentence } from "@/components/growth/format";
 import { monthShort } from "@/lib/payouts";
 import { CashForecastPanel, GoalMathPanel, SalesMetricsPanel } from "@/components/growth/commercial-panels";
+import { isCommercialEnabled } from "@/lib/business-profile";
 import { loadCommercialMetrics } from "@/lib/metrics-data";
 import { loadCommercialGoal } from "@/lib/commercial-goals-data";
 import { DemoAnalytics } from "@/components/analytics/demo-analytics";
@@ -54,8 +55,9 @@ export default async function GrowthPage() {
   const snapshot = await loadGrowthSnapshot(ctx.supabase);
   const [replay, byChannel] = await Promise.all([loadReplay(ctx.supabase, snapshot.today, snapshot.goal.milestones), loadChannelStream(ctx.supabase, snapshot.today)]);
   const settings = await loadGrowthSettings(ctx.supabase);
+  const commercialOn = await isCommercialEnabled();
   const commercialGoal = await loadCommercialGoal(ctx.supabase);
-  const commercial = ctx.isAdmin ? await loadCommercialMetrics(ctx.supabase, snapshot.cash?.onHandCents ?? null) : null;
+  const commercial = ctx.isAdmin && commercialOn ? await loadCommercialMetrics(ctx.supabase, snapshot.cash?.onHandCents ?? null) : null;
   const canEdit = ctx.isAdmin;
   const { pace, ads, goal } = snapshot;
   const milestoneRows = goal.milestones;
@@ -115,7 +117,7 @@ export default async function GrowthPage() {
         />
       </div>
 
-      <GrowthStickyBar kpis={kpis} />
+      <GrowthStickyBar kpis={kpis} commercial={commercialOn} />
 
       <GrowthBlock
         id="pace"
@@ -162,12 +164,13 @@ export default async function GrowthPage() {
           {pace.phase !== "before" && <StatusPill tone={paceTone[pace.status]}>{paceLabel[pace.status]}</StatusPill>}
         </p>
         </div> },
-          { key: "takes", label: "What it takes", content: <GoalMathPanel revenueGoalCents={commercialGoal.settings.revenueGoalCents} profitGoalCents={commercialGoal.settings.profitGoalCents} a={commercialGoal.settings} /> },
+          ...(commercialOn ? [{ key: "takes", label: "What it takes", content: <GoalMathPanel revenueGoalCents={commercialGoal.settings.revenueGoalCents} profitGoalCents={commercialGoal.settings.profitGoalCents} a={commercialGoal.settings} /> }] : []),
           { key: "north", label: "North star", content: <TiersPanel snapshot={snapshot} /> },
           { key: "forecast", label: "What each tier takes", content: <ForecastPanel snapshot={snapshot} /> },
         ]}
       />
 
+      {commercialOn && (
       <GrowthBlock
         id="projects"
         title="Bids and projects"
@@ -179,6 +182,7 @@ export default async function GrowthPage() {
           { key: "locked", label: "Sales metrics", content: lockedPanel("Bids and projects", "Bid values, margins and cash are only for the owner or an admin.") },
         ]}
       />
+      )}
 
       <GrowthBlock
         id="money"

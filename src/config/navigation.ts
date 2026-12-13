@@ -34,13 +34,15 @@ export type NavItem = {
   keywords?: string;
   /** Unplanned prototype screen: hidden from navigation and routing unless NEXT_PUBLIC_PROTOTYPE_ROUTES=1. */
   prototype?: boolean;
+  /** Only while commercial bidding is switched on (Settings, owner). */
+  commercial?: boolean;
 };
 
 /** Office navigation, in DESIGN.md order. */
 const allOfficeNav: NavItem[] = [
   { href: "/command-center", label: "Command Center", short: "Home", icon: Gauge, tab: true, section: "Operate", keywords: "dashboard home today" },
   { href: "/leads", label: "Pipeline", short: "Pipeline", icon: KanbanSquare, tab: true, section: "Operate", keywords: "pipeline leads bids prospects opportunities" },
-  { href: "/projects", label: "Projects", short: "Projects", icon: HardHat, section: "Operate", adminOnly: true, keywords: "projects won jobs contracts milestones deposit profit" },
+  { href: "/projects", label: "Projects", short: "Projects", icon: HardHat, section: "Operate", adminOnly: true, commercial: true, keywords: "projects won jobs contracts milestones deposit profit" },
   { href: "/schedule", label: "Schedule", short: "Schedule", icon: CalendarDays, tab: true, section: "Operate", keywords: "calendar jobs dispatch" },
   { href: "/crews", label: "Crews", short: "Crews", icon: Users, section: "Operate", keywords: "subcontractors team cleaners" },
   { href: "/sales", label: "Sales", short: "Sales", icon: Handshake, section: "Operate", keywords: "dials sms close rate reps bots pipeline forecast", prototype: true },
@@ -65,10 +67,11 @@ export const crewNav: NavItem[] = [
 
 export type MemberRole = "owner" | "admin" | "staff" | "subcontractor";
 
-export function navFor(role: MemberRole | null): NavItem[] {
+export function navFor(role: MemberRole | null, commercial = false): NavItem[] {
   if (role === "subcontractor") return crewNav;
   if (role === null) return [];
-  return role === "staff" ? officeNav.filter((i) => !i.adminOnly) : officeNav;
+  const items = commercial ? officeNav : officeNav.filter((i) => !i.commercial);
+  return role === "staff" ? items.filter((i) => !i.adminOnly) : items;
 }
 
 export function isActive(pathname: string, href: string): boolean {

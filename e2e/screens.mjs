@@ -42,8 +42,10 @@ async function cleanBidFixtures() {
   }
 }
 
+let flagBefore = null;
 async function cleanup() {
   await cleanBidFixtures();
+  if (flagBefore !== null) await db.from("business_profile").update({ commercial_enabled: flagBefore }).eq("id", true);
   for (const u of users) {
     await db.from("user_preferences").delete().eq("user_id", u.id);
     await db.from("profiles").delete().eq("user_id", u.id);
@@ -52,6 +54,9 @@ async function cleanup() {
   if (subId) await db.from("subcontractors").delete().eq("id", subId);
 }
 await cleanup();
+// The bid, project and pricing screens only exist while commercial bidding is on, so the audit turns it on and puts it back.
+flagBefore = (await db.from("business_profile").select("commercial_enabled").single()).data.commercial_enabled;
+await db.from("business_profile").update({ commercial_enabled: true }).eq("id", true);
 const server = spawn("npx", ["next", "start", "-p", String(PORT)], { env: { ...process.env, NEXT_PUBLIC_APP_URL: base }, stdio: "ignore" });
 for (let i = 0; i < 60; i++) {
   if (await fetch(`${base}/login`).then((r) => r.ok).catch(() => false)) break;

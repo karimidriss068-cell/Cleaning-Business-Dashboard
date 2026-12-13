@@ -1,3 +1,4 @@
+import { requireCommercialOr } from "@/lib/business-profile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,6 +19,7 @@ const money = (c: number) => formatCents(c, { hideZeroCents: true });
 
 /** Owner and admin: every won project, what it's worth, what's been billed and collected, and its profit so far. */
 export default async function ProjectsPage() {
+  await requireCommercialOr("/leads");
   const ctx = await financeContext();
   if (!ctx) redirect("/login");
   if (!ctx.isAdmin) redirect("/leads");

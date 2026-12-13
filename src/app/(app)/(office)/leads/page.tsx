@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { KanbanSquare, UserX } from "lucide-react";
 import { z } from "zod";
+import { isCommercialEnabled } from "@/lib/business-profile";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, nyToday } from "@/lib/format";
 import { followUpStatus, OPEN_STAGES, sourceLabel, winRatePercent, type LeadSource } from "@/lib/leads";
@@ -37,6 +38,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     );
   }
 
+  const commercialOn = await isCommercialEnabled();
   const { lead: openId } = paramsSchema.parse(await searchParams);
   const now = new Date();
   const today = nyToday(now);
@@ -65,7 +67,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <EmptyState icon={KanbanSquare} title="No opportunities yet">Add one with New lead, or press Cmd+K and choose New lead.</EmptyState>
         </div>
       ) : (
-        <LeadsClient key={dataKey} initialLeads={leads} team={team} today={today} now={now.toISOString()} openId={openId ?? null} canBid={profile.role === "owner" || profile.role === "admin"} />
+        <LeadsClient key={dataKey} initialLeads={leads} team={team} today={today} now={now.toISOString()} openId={openId ?? null} canBid={commercialOn && (profile.role === "owner" || profile.role === "admin")} />
       )}
 
       <section aria-label="Conversion by source" className="rounded-md border glass-card">

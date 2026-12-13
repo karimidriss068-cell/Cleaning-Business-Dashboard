@@ -9,11 +9,11 @@ import { navFor, type MemberRole } from "@/config/navigation";
 import { CommandPalette, type Command } from "@/components/system/command-palette";
 
 /** The app's Cmd+K palette: every page the member can reach, plus actions. */
-export function AppCommandPalette({ role }: { role: MemberRole | null }) {
+export function AppCommandPalette({ role, commercial = false }: { role: MemberRole | null; commercial?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const canCreate = role !== null && role !== "subcontractor";
   const commands = useMemo<Command[]>(() => {
-    const go: Command[] = navFor(role).map((i) => ({ id: i.href, label: i.label, group: "Go to", icon: i.icon, href: i.href, keywords: i.keywords }));
+    const go: Command[] = navFor(role, commercial).map((i) => ({ id: i.href, label: i.label, group: "Go to", icon: i.icon, href: i.href, keywords: i.keywords }));
     const soon = (what: string) => () => toast.info(`${what} arrives with its screen.`);
     const create: Command[] = canCreate
       ? [
@@ -31,6 +31,6 @@ export function AppCommandPalette({ role }: { role: MemberRole | null }) {
       onSelect: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
     };
     return [...go, theme, ...create];
-  }, [role, canCreate, resolvedTheme, setTheme]);
+  }, [role, commercial, canCreate, resolvedTheme, setTheme]);
   return <CommandPalette commands={commands} />;
 }

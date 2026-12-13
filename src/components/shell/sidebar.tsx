@@ -20,9 +20,9 @@ function initials(name: string) {
  * Takes the role (a plain string), not nav items: items carry icon components,
  * which can't be passed from the server layout.
  */
-export function Sidebar({ role, userName, roleLabel }: { role: MemberRole | null; userName: string; roleLabel: string }) {
+export function Sidebar({ role, userName, roleLabel, commercial = false }: { role: MemberRole | null; userName: string; roleLabel: string; commercial?: boolean }) {
   const pathname = usePathname();
-  const items = navFor(role);
+  const items = navFor(role, commercial);
   const [state, setState] = useStoredChoice("kc:sidebar", ["expanded", "collapsed"] as const, "expanded");
   const expanded = state === "expanded";
   const label = expanded ? "hidden xl:inline" : "hidden";

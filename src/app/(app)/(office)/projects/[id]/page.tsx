@@ -1,3 +1,4 @@
+import { requireCommercialOr } from "@/lib/business-profile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner and admin: one project's money, work days, costs and profit. */
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireCommercialOr("/leads");
   const ctx = await financeContext();
   if (!ctx) redirect("/login");
   if (!ctx.isAdmin) redirect("/leads");

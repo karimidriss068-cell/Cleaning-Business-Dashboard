@@ -59,10 +59,14 @@ function runSql(sql) {
 
 // What to put back at the end.
 const { data: settingsBefore } = await db.from("growth_settings").select("*").single();
+// The commercial panels only exist while commercial bidding is on.
+let flagBefore = null;
+flagBefore = (await db.from("business_profile").select("commercial_enabled").single()).data.commercial_enabled;
 const { data: planBefore } = await db.from("channel_test_plan").select("channel, enabled");
 const { data: goalsBefore } = await db.from("goals").select("metric, period, period_start, period_end, target_value, notes, created_by").eq("metric", "revenue_cents").eq("period", "month");
 
 async function cleanup() {
+  if (flagBefore !== null) await db.from("business_profile").update({ commercial_enabled: flagBefore }).eq("id", true);
   const { data: gc } = await db.from("contacts").select("id").eq("phone", GROWTH_PHONE);
   for (const c of gc ?? []) {
     const { data: ls } = await db.from("leads").select("id").eq("contact_id", c.id);
@@ -88,6 +92,7 @@ delete from public.finance_log where occurred_at >= '${t0}' and entity = 'growth
 commit;`);
 }
 await cleanup(); // leftovers of an aborted run
+await db.from("business_profile").update({ commercial_enabled: true }).eq("id", true);
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const errors = [];

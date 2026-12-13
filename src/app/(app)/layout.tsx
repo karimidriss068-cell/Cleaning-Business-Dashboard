@@ -10,6 +10,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { Ambient } from "@/components/system/ambient";
 import { AppearanceSync } from "@/components/shell/appearance-sync";
 import { loadPreferences } from "@/lib/theme/load-preferences";
+import { isCommercialEnabled } from "@/lib/business-profile";
 
 const ROLE_LABELS: Record<MemberRole, string> = {
   owner: "Owner",
@@ -34,21 +35,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
 
   const role = profile?.role ?? null;
+  const commercial = role !== null && role !== "subcontractor" ? await isCommercialEnabled() : false;
   const userName = profile?.full_name ?? user.email ?? "Signed in";
   const roleLabel = role ? ROLE_LABELS[role] : "No team profile";
 
   return (
     <div className="relative flex min-h-dvh" data-crew={role === "subcontractor" ? "" : undefined}>
       <Ambient quiet={role === "subcontractor"} />
-      <Sidebar role={role} userName={userName} roleLabel={roleLabel} />
+      <Sidebar role={role} userName={userName} roleLabel={roleLabel} commercial={commercial} />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <MobileTopBar />
         <TopBar />
         {demoData === true && <DemoBanner />}
         <main className="flex-1 pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
       </div>
-      <MobileTabBar role={role} userName={userName} roleLabel={roleLabel} />
-      <AppCommandPalette role={role} />
+      <MobileTabBar role={role} userName={userName} roleLabel={roleLabel} commercial={commercial} />
+      <AppCommandPalette role={role} commercial={commercial} />
       {role !== null && role !== "subcontractor" && <QuickAddLead />}
       <AppearanceSync loaded={appearance} />
     </div>

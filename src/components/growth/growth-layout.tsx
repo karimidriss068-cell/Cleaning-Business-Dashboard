@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Info } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GlassPanel } from "@/components/system/glass-panel";
@@ -26,8 +26,9 @@ export const GROWTH_SECTIONS = [
 ] as const;
 
 /** Sticky header: six compact KPIs plus a jump-nav that tracks the section in view. */
-export function GrowthStickyBar({ kpis }: { kpis: GrowthKpi[] }) {
-  const [active, setActive] = useState<string>(GROWTH_SECTIONS[0].id);
+export function GrowthStickyBar({ kpis, commercial = false }: { kpis: GrowthKpi[]; commercial?: boolean }) {
+  const sections = useMemo(() => (commercial ? [...GROWTH_SECTIONS] : GROWTH_SECTIONS.filter((s) => s.id !== "projects")), [commercial]);
+  const [active, setActive] = useState<string>(sections[0].id);
   useEffect(() => {
     const obs = new IntersectionObserver(
       (entries) => {
@@ -36,12 +37,12 @@ export function GrowthStickyBar({ kpis }: { kpis: GrowthKpi[] }) {
       },
       { rootMargin: "-180px 0px -55% 0px" },
     );
-    GROWTH_SECTIONS.forEach((s) => {
+    sections.forEach((s) => {
       const el = document.getElementById(s.id);
       if (el) obs.observe(el);
     });
     return () => obs.disconnect();
-  }, []);
+  }, [sections]);
   return (
     <div className="sticky top-0 z-20 -mx-4 space-y-2 border-b border-hairline bg-canvas/80 px-4 pt-3 pb-2 backdrop-blur-xl md:-mx-6 md:px-6" data-testid="growth-sticky">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" data-testid="growth-kpis">
@@ -57,7 +58,7 @@ export function GrowthStickyBar({ kpis }: { kpis: GrowthKpi[] }) {
         ))}
       </div>
       <nav aria-label="Growth sections" className="flex gap-1 overflow-x-auto">
-        {GROWTH_SECTIONS.map((s) => (
+        {sections.map((s) => (
           <a
             key={s.id}
             href={`#${s.id}`}

@@ -1,3 +1,4 @@
+import { requireCommercialOr } from "@/lib/business-profile";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { financeContext } from "@/lib/finance-auth";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Bid", robots: { index: false, follow
 
 /** A clean, printable bid (customer view: scope and price only). Use the browser's Print, then "Save as PDF". */
 export default async function PrintBidPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ v?: string }> }) {
+  await requireCommercialOr("/leads");
   const { id } = await params;
   const { v } = await searchParams;
   const ctx = await financeContext();

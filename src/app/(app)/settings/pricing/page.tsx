@@ -1,3 +1,4 @@
+import { requireCommercialOr } from "@/lib/business-profile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner and admin: the numbers every bid is priced from. */
 export default async function PricingRulesPage() {
+  await requireCommercialOr("/settings");
   const supabase = await createClient();
   const {
     data: { user },

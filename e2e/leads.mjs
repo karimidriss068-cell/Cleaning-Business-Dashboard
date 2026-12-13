@@ -33,7 +33,9 @@ const password = randomBytes(18).toString("base64url");
 const users = [];
 const stageOf = async (id) => (await db.from("leads").select("*").eq("id", id).single()).data;
 
+let flagBefore = null;
 async function cleanTestRows() {
+  if (flagBefore !== null) await db.from("business_profile").update({ commercial_enabled: flagBefore }).eq("id", true);
   for (const phone of PHONES) {
     const { data: contacts } = await db.from("contacts").select("id, account_id").eq("phone", phone);
     for (const c of contacts ?? []) {
@@ -59,6 +61,9 @@ async function cleanTestRows() {
   await db.from("subcontractors").delete().like("display_name", "E2E Leads Cleaner%");
 }
 await cleanTestRows();
+// Build bid and Open bid only show while commercial bidding is on.
+flagBefore = (await db.from("business_profile").select("commercial_enabled").single()).data.commercial_enabled;
+await db.from("business_profile").update({ commercial_enabled: true }).eq("id", true);
 // A phone that belongs to anyone else means this script would touch a real person's rows.
 for (const phone of PHONES) {
   const { data: owned } = await db.from("contacts").select("id").eq("phone", phone);

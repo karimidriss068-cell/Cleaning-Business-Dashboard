@@ -39,9 +39,9 @@ export function MobileTopBar() {
  * One-handed bottom tab bar for phones (DESIGN.md section 9): up to four tabs
  * plus "More", labels always visible, 64px + safe-area inset.
  */
-export function MobileTabBar({ role, userName, roleLabel }: { role: MemberRole | null; userName: string; roleLabel: string }) {
+export function MobileTabBar({ role, userName, roleLabel, commercial = false }: { role: MemberRole | null; userName: string; roleLabel: string; commercial?: boolean }) {
   const pathname = usePathname();
-  const items = navFor(role);
+  const items = navFor(role, commercial);
   const [moreOpen, setMoreOpen] = useState(false);
   const tabs = items.filter((i) => i.tab).slice(0, 4);
   const rest = items.filter((i) => !tabs.includes(i));

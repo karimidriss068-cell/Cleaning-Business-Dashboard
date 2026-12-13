@@ -638,6 +638,7 @@ export type Database = {
       }
       business_profile: {
         Row: {
+          commercial_enabled: boolean
           created_at: string
           id: boolean
           service_cities: string[]
@@ -647,6 +648,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          commercial_enabled?: boolean
           created_at?: string
           id?: boolean
           service_cities?: string[]
@@ -655,6 +657,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          commercial_enabled?: boolean
           created_at?: string
           id?: boolean
           service_cities?: string[]
@@ -4564,6 +4567,10 @@ export type Database = {
       }
       set_checklist_item: {
         Args: { p_done: boolean; p_item_id: string }
+        Returns: undefined
+      }
+      set_commercial_enabled: {
+        Args: { p_enabled: boolean }
         Returns: undefined
       }
       set_contract_status: {

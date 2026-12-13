@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { financeContext } from "@/lib/finance-auth";
 import { loadGrowthSnapshot } from "@/lib/growth-data";
+import { isCommercialEnabled } from "@/lib/business-profile";
 import { loadCommercialGoal } from "@/lib/commercial-goals-data";
 import { loadGrowthSettings } from "@/lib/growth-settings-load";
 import { PageHeader } from "@/components/shell/page-header";
@@ -36,6 +37,7 @@ export default async function GrowthSettingsPage() {
   const snapshot = await loadGrowthSnapshot(ctx.supabase);
   const settings = await loadGrowthSettings(ctx.supabase);
   const commercialGoal = await loadCommercialGoal(ctx.supabase);
+  const commercialOn = await isCommercialEnabled();
   const canEdit = ctx.isAdmin;
   const milestoneRows = snapshot.goal.milestones;
   const extra = snapshot.settingsExtra;
@@ -58,9 +60,11 @@ export default async function GrowthSettingsPage() {
           <PlanForm key={`${settings.startDate}-${milestoneRows.map((m) => m.targetCents).join("-")}`} settings={settings} milestones={milestoneRows.map((m) => m.targetCents)} canEdit={canEdit} />
         </GlassPanel>
       </Block>
+      {commercialOn && (
       <Block id="commercial-goal" title="Bids and wins" description="Average project value, win rate, net margin and selling time. Placeholders until real bids close.">
         <GlassPanel as="div" className="p-5 md:p-6"><CommercialGoalForm key={JSON.stringify(commercialGoal.settings)} values={commercialGoal.settings} canEdit={canEdit} /></GlassPanel>
       </Block>
+      )}
       <Block id="assumptions" title="Assumptions" description="Close rate, cost to win a client, margin, ad budget, reply target and cleaner capacity.">
         <GlassPanel as="div" className="p-5 md:p-6"><AssumptionsForm key={JSON.stringify(settings)} settings={settings} canEdit={canEdit} /></GlassPanel>
       </Block>

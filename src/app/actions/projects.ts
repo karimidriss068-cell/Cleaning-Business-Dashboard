@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { commercialOffResult } from "@/lib/business-profile";
 import { financeContext } from "@/lib/finance-auth";
 import { invalid, mapFinanceError, notSignedIn, type FinanceResult } from "@/lib/schemas/finance";
 import {
@@ -19,6 +20,8 @@ function refresh(projectId?: string) {
 }
 
 export async function createProject(input: unknown): Promise<FinanceResult<{ projectId: string }>> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = createProjectSchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
   const ctx = await financeContext();
@@ -35,6 +38,8 @@ export async function createProject(input: unknown): Promise<FinanceResult<{ pro
 }
 
 export async function setProjectStatus(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = projectStatusSchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
   const ctx = await financeContext();
@@ -46,6 +51,8 @@ export async function setProjectStatus(input: unknown): Promise<FinanceResult> {
 }
 
 export async function createProjectInvoice(input: unknown): Promise<FinanceResult<{ invoiceId: string }>> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = projectInvoiceSchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
   const ctx = await financeContext();
@@ -57,6 +64,8 @@ export async function createProjectInvoice(input: unknown): Promise<FinanceResul
 }
 
 export async function scheduleWorkDay(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = workDaySchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
   const ctx = await financeContext();
@@ -68,6 +77,8 @@ export async function scheduleWorkDay(input: unknown): Promise<FinanceResult> {
 }
 
 export async function assignWorkDay(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const projectId = typeof input === "object" && input !== null && "projectId" in input ? String((input as { projectId: unknown }).projectId) : undefined;
   const p = assignDaySchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
@@ -84,6 +95,8 @@ export async function assignWorkDay(input: unknown): Promise<FinanceResult> {
 }
 
 export async function setAssignmentPay(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const projectId = typeof input === "object" && input !== null && "projectId" in input ? String((input as { projectId: unknown }).projectId) : undefined;
   const p = assignmentPaySchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
@@ -96,6 +109,8 @@ export async function setAssignmentPay(input: unknown): Promise<FinanceResult> {
 }
 
 export async function recordProjectCost(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const p = projectCostSchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));
   const ctx = await financeContext();
@@ -108,6 +123,8 @@ export async function recordProjectCost(input: unknown): Promise<FinanceResult> 
 }
 
 export async function deleteProjectCost(input: unknown): Promise<FinanceResult> {
+  const off = await commercialOffResult();
+  if (off) return off;
   const projectId = typeof input === "object" && input !== null && "projectId" in input ? String((input as { projectId: unknown }).projectId) : undefined;
   const p = deleteCostSchema.safeParse(input);
   if (!p.success) return invalid(first(p.error));

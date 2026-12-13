@@ -1,26 +1,21 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { navFor } from "@/config/navigation";
 
-const PROTOTYPES = ["/sales", "/agents", "/data-room"];
-
-describe("prototype screens are off by default", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.resetModules();
+describe("navigation and the commercial switch", () => {
+  it("hides Projects while commercial bidding is off, for everyone", () => {
+    for (const role of ["owner", "admin", "staff"] as const) expect(navFor(role).some((i) => i.href === "/projects")).toBe(false);
   });
-
-  it("hides them from the office menu", async () => {
-    vi.stubEnv("NEXT_PUBLIC_PROTOTYPE_ROUTES", "");
-    vi.resetModules();
-    const { officeNav } = await import("./navigation");
-    const hrefs = officeNav.map((i) => i.href);
-    for (const h of PROTOTYPES) expect(hrefs).not.toContain(h);
+  it("shows Projects to the owner and admin once it is on, never to staff", () => {
+    expect(navFor("owner", true).some((i) => i.href === "/projects")).toBe(true);
+    expect(navFor("admin", true).some((i) => i.href === "/projects")).toBe(true);
+    expect(navFor("staff", true).some((i) => i.href === "/projects")).toBe(false);
   });
-
-  it("shows them only when the flag is 1", async () => {
-    vi.stubEnv("NEXT_PUBLIC_PROTOTYPE_ROUTES", "1");
-    vi.resetModules();
-    const { officeNav } = await import("./navigation");
-    const hrefs = officeNav.map((i) => i.href);
-    for (const h of PROTOTYPES) expect(hrefs).toContain(h);
+  it("leaves the rest of the menu the same either way", () => {
+    const off = navFor("owner").map((i) => i.href);
+    const on = navFor("owner", true).map((i) => i.href).filter((h) => h !== "/projects");
+    expect(on).toEqual(off);
+  });
+  it("gives cleaners their own menu regardless", () => {
+    expect(navFor("subcontractor", true).map((i) => i.href)).toEqual(["/my-jobs", "/settings"]);
   });
 });

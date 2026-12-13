@@ -62,6 +62,7 @@ function runSql(sql) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+let flagBefore = null;
 async function cleanBidRows() {
   runSql(`delete from public.invoices where project_id in (select p.id from public.projects p join public.leads l on l.id = p.lead_id join public.contacts c on c.id = l.contact_id where c.phone = '${BID_PHONE}');`);
   const { data: contacts } = await db.from("contacts").select("id, account_id").eq("phone", BID_PHONE);
@@ -94,6 +95,7 @@ async function cleanBidRows() {
 
 async function cleanup() {
   await cleanBidRows();
+  if (flagBefore !== null) await db.from("business_profile").update({ commercial_enabled: flagBefore }).eq("id", true);
   await db.from("pricing_rules").update({ ...rulesBefore }).eq("id", true);
   for (const r of ratesBefore ?? []) await db.from("pricing_space_rates").update(r).eq("space_type", r.space_type);
   await db.from("finance_log").delete().in("entity", ["pricing", "bid", "project", "compliance"]).gte("occurred_at", t0);
@@ -116,6 +118,9 @@ for (let i = 0; i < 60; i++) {
   if (await fetch(`${base}/login`).then((r) => r.ok).catch(() => false)) break;
   await sleep(1000);
 }
+
+const { data: flagRow } = await db.from("business_profile").select("commercial_enabled").single();
+flagBefore = flagRow.commercial_enabled;
 
 let browser = null;
 const errors = [];
@@ -152,6 +157,26 @@ try {
   await db.from("pricing_rules").update({ confirmed_at: null }).eq("id", true);
   const octx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const op = await signIn(octx, owner, /command-center/);
+
+  // ============================================================ the commercial switch: off hides it all, the owner turns it on
+  await db.from("business_profile").update({ commercial_enabled: false }).eq("id", true);
+  await op.goto(`${base}/command-center`, { waitUntil: "networkidle" });
+  check("with commercial off, the sidebar has no Projects link", (await op.getByRole("link", { name: "Projects", exact: true }).count()) === 0);
+  for (const [path, lands] of [["/bids/new", "/leads"], ["/projects", "/leads"], ["/settings/pricing", "/settings"]]) {
+    await op.goto(`${base}${path}`, { waitUntil: "networkidle" });
+    check(`with commercial off, ${path} is not available`, new URL(op.url()).pathname === lands, op.url());
+  }
+  await op.goto(`${base}/growth`, { waitUntil: "networkidle" });
+  check("with commercial off, Growth shows no Bids block and no commercial goal math", (await op.locator("#projects").count()) === 0 && (await op.getByRole("tab", { name: "What it takes" }).count()) === 0);
+  await op.goto(`${base}/settings`, { waitUntil: "networkidle" });
+  check("with commercial off, Settings has no Pricing rules link but has the switch", (await op.getByRole("link", { name: /Pricing rules/ }).count()) === 0 && (await op.getByTestId("commercial-on").count()) === 1);
+  check("the switch lists what it brings back", /bid builder/i.test(await op.getByTestId("commercial-switch").innerText()) && /Pricing rules/.test(await op.getByTestId("commercial-switch").innerText()));
+  await op.getByTestId("commercial-on").click();
+  await op.getByText("Commercial bidding is on").waitFor({ timeout: 15000 });
+  check("the owner turned it on", (await db.from("business_profile").select("commercial_enabled").single()).data.commercial_enabled === true);
+  await op.goto(`${base}/command-center`, { waitUntil: "networkidle" });
+  check("with commercial on, the Projects link is back", (await op.getByRole("link", { name: "Projects", exact: true }).count()) >= 1);
+
   await op.goto(`${base}/settings`, { waitUntil: "networkidle" });
   check("the owner sees a Pricing rules link in Settings", (await op.getByRole("link", { name: /Pricing rules/ }).count()) === 1);
   await op.goto(`${base}/settings/pricing`, { waitUntil: "networkidle" });
