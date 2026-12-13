@@ -89,7 +89,7 @@ export const settingsFormSchema = z.object({
     .trim()
     .transform((v, ctx) => {
       const ppm = percentToPpm(v === "" ? "0" : v);
-      if (ppm === null) ctx.addIssue({ code: "custom", message: "Enter a rate like 8.875 (up to 30)" });
+      if (ppm === null) ctx.addIssue({ code: "custom", message: "Enter a rate like 7.5 (up to 30)" });
       return ppm ?? 0;
     }),
   defaultLineTaxable: z.boolean(),

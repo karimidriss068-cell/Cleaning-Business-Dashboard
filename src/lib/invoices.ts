@@ -31,7 +31,7 @@ export const subtotalCents = (lines: LineInput[]): number => lines.reduce((s, l)
 export const taxableSubtotalCents = (lines: LineInput[]): number => lines.reduce((s, l) => s + (l.taxable ? lineTotalCents(l) : 0), 0);
 
 /**
- * Sales tax in cents. The rate is in parts per million (8.875% = 88750).
+ * Sales tax in cents. The rate is in parts per million (an example: 7.5% = 75000).
  * Tax applies to the taxable lines after their proportional share of any
  * discount, rounded half up.
  */
@@ -73,7 +73,7 @@ export function payChoices(input: { totalCents: number; depositCents: number; pa
   };
 }
 
-/** "8.875" <-> 88750 (parts per million). Up to four decimals; null if it isn't a rate. */
+/** "7.5" <-> 75000 (parts per million). Up to four decimals; null if it isn't a rate. */
 export function percentToPpm(input: string): number | null {
   const m = /^\s*(\d{1,2})(?:\.(\d{1,4}))?\s*%?\s*$/.exec(input);
   if (!m) return null;
