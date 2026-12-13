@@ -1,6 +1,6 @@
-# Keystone Clean design system
+# MAKI Clean design system
 
-The design system for the Keystone Clean operations platform: a premium operations cockpit for a high-end cleaning company. The brand name is provisional. It lives only in `src/config/brand.ts`, along with every token in this document; change values there and nowhere else.
+The design system for the MAKI Clean operations platform: a premium operations cockpit for a high-end cleaning company. The brand name is provisional. It lives only in `src/config/brand.ts`, along with every token in this document; change values there and nowhere else.
 
 Build components from this spec, then apply them. The dev-only `/design` page renders every component in the active direction, dark beside light, and is the visual reference.
 

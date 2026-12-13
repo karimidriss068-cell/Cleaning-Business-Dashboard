@@ -7,16 +7,16 @@
  * dark palette (primary) and a light palette (secondary). The active direction
  * is a data-direction attribute on <html> (see src/lib/theme/direction.ts).
  *
- * "Keystone Clean" is provisional. Rename it here and nowhere else.
+ * The business name lives here and nowhere else (src/config/brand-name.test.ts fails the build if the old name shows up in code).
  * Every color pair, in every direction and theme, is contrast-checked by
  * src/config/brand.test.ts; run `npm test` after changing any value.
  */
 
 export const brand = {
-  name: "Keystone Clean",
-  shortName: "Keystone",
+  name: "MAKI Clean",
+  shortName: "MAKI Clean",
   description:
-    "Operations platform for Keystone Clean, residential and commercial cleaning across New York City's five boroughs.",
+    "Operations platform for MAKI Clean: booking, scheduling, crews, invoices and growth for a residential cleaning business.",
   loginTagline: "Schedules, crews, leads and invoices in one cockpit.",
 } as const;
 

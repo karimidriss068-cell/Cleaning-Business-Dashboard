@@ -8,7 +8,7 @@ process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
 const DAY = new Date("2026-07-15T18:00:00Z"); // 2pm New York
 const NIGHT = new Date("2026-07-16T03:00:00Z"); // 11pm New York
 
-const settings = { business_name: "Keystone Clean", max_texts_per_contact_per_day: 3, max_texts_per_hour: 30, stage_ids: { quoted: "s-quo", won: "s-won" }, opportunity_sync_mode: "dry_run", last_reconcile_at: null };
+const settings = { business_name: "MAKI Clean", max_texts_per_contact_per_day: 3, max_texts_per_hour: 30, stage_ids: { quoted: "s-quo", won: "s-won" }, opportunity_sync_mode: "dry_run", last_reconcile_at: null };
 const due = (key = "review_request") => ({
   template_key: key, dedupe_key: `${key}:1`, contact_id: "contact-1", lead_id: null, job_id: "job-1", invoice_id: null,
   first_name: "Dana", ghl_contact_id: "ghl-c-1", event_at: "2026-07-15T14:00:00Z", pay_token: null,
@@ -25,7 +25,7 @@ describe("runOutbound", () => {
     const client = fakeClient();
     const r = await runOutbound(db, client, DAY);
     expect(r).toMatchObject({ due: 1, dryRun: 1, sent: 0 });
-    expect(calls("ghl_claim_message")[0]?.args).toMatchObject({ p_dry_run: true, p_body: "Hi Dana, from Keystone Clean. Reply STOP to opt out." });
+    expect(calls("ghl_claim_message")[0]?.args).toMatchObject({ p_dry_run: true, p_body: "Hi Dana, from MAKI Clean. Reply STOP to opt out." });
     expect(client.sendSms).not.toHaveBeenCalled();
   });
   it("dry-run works with no GHL client at all", async () => {
@@ -63,7 +63,7 @@ describe("runOutbound", () => {
     const { db, calls } = outboundDb("live", { claimed: true, id: "m1" });
     const client = fakeClient();
     expect(await runOutbound(db, client, DAY)).toMatchObject({ sent: 1 });
-    expect(client.sendSms).toHaveBeenCalledWith("ghl-c-1", "Hi Dana, from Keystone Clean. Reply STOP to opt out.");
+    expect(client.sendSms).toHaveBeenCalledWith("ghl-c-1", "Hi Dana, from MAKI Clean. Reply STOP to opt out.");
     expect(calls("ghl_finish_message")[0]?.args).toMatchObject({ p_id: "m1", p_outcome: "sent", p_ghl_message_id: "msg-sent-1" });
   });
   it("live: a 503 is queued for retry; a 422 is failed for good", async () => {

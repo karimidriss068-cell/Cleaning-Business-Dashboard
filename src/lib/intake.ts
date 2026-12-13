@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { BOROUGHS, normalizeEmail, normalizeUsPhone } from "@/lib/leads";
 import { SHOWN_SERVICE_TYPES } from "@/config/business";
+import { brand } from "@/config/brand";
 
 // Shared by the public form (browser) and POST /api/public/leads (server): the contract,
 // the consent wording and the reply promise live in one place so they can't drift apart.
 
 /** Bump the version whenever the wording changes; the server stores the text it holds for that version. */
-export const CONSENT_VERSION = "2026-11-a";
+export const CONSENT_VERSION = "2026-12-a";
 export const CONSENT_WORDING =
-  "I agree to receive text messages from Keystone Clean about my cleaning request, such as replies, booking confirmations and reminders. Message frequency varies and message and data rates may apply. Consent is not a condition of any purchase. Reply STOP to opt out at any time.";
+  `I agree to receive text messages from ${brand.name} about my cleaning request, such as replies, booking confirmations and reminders. Message frequency varies and message and data rates may apply. Consent is not a condition of any purchase. Reply STOP to opt out at any time.`;
 
 export const REPLY_WITHIN_MINUTES = 15;
 /** Same window as automated texts: the office answers between these New York hours. */

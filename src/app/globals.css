@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Keystone Clean design system (DESIGN.md). Token VALUES live only in
+ * MAKI Clean design system (DESIGN.md). Token VALUES live only in
  * src/config/brand.ts and are rendered as --kc-* variables by the root layout
  * (src/lib/theme/tokens-css.ts). This file only maps names onto them.
  */

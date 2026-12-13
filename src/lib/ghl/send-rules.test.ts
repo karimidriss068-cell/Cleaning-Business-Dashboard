@@ -76,10 +76,10 @@ describe("STOP keywords", () => {
 
 describe("templates", () => {
   it("fills placeholders and drops unknown ones", () => {
-    expect(renderTemplate("Hi {{first_name}}, {{business}} {{nope}} {{ when }}!", { first_name: "Dana", business: "Keystone Clean", when: "Friday" })).toBe("Hi Dana, Keystone Clean Friday!");
+    expect(renderTemplate("Hi {{first_name}}, {{business}} {{nope}} {{ when }}!", { first_name: "Dana", business: "MAKI Clean", when: "Friday" })).toBe("Hi Dana, MAKI Clean Friday!");
   });
   it("formats the visit time in New York and falls back to 'there'", () => {
-    const v = templateVars({ firstName: "", business: "Keystone Clean", eventAt: at("2026-07-17T14:00:00Z"), payLink: null });
+    const v = templateVars({ firstName: "", business: "MAKI Clean", eventAt: at("2026-07-17T14:00:00Z"), payLink: null });
     expect(v.first_name).toBe("there");
     expect(v.when).toBe("Friday, Jul 17, 10:00 AM");
     expect(v.pay_link).toBe("");

@@ -1,5 +1,5 @@
 /*
- * Keystone Clean lead form embed. Put this where the form should appear:
+ * MAKI Clean lead form embed. Put this where the form should appear:
  *   <script src="https://YOUR-APP-URL/embed.js" async></script>
  * It adds the form as a frame, passes along the page address and any utm_ tags in the visitor's
  * address bar (so ad clicks are attributed), and sizes the frame to the form.
