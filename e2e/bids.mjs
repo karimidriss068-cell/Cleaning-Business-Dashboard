@@ -315,7 +315,7 @@ try {
   await bp.locator("#pj-cost-note").fill("Floor wax");
   await bp.getByTestId("pj-add-cost").click();
   await bp.getByText("Cost recorded").waitFor({ timeout: 15000 });
-  await sleep(800);
+  await bp.waitForFunction(() => document.querySelector('[data-testid="pj-other"]')?.textContent === "$120", null, { timeout: 15000 });
   check("labor, other costs and total cost are shown", (await bp.getByTestId("pj-labor").innerText()) === "$220" && (await bp.getByTestId("pj-other").innerText()) === "$120" && (await bp.getByTestId("pj-cost").innerText()) === "$340");
   check("profit is the contract less actual cost", (await bp.getByTestId("pj-profit").innerText()) === "$8,798.47", await bp.getByTestId("project-profit").innerText());
   const { data: exp } = await db.from("expenses").select("project_id, amount_cents").eq("project_id", projectId);

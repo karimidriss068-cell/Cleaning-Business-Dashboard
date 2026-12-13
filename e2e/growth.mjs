@@ -302,6 +302,10 @@ try {
   check("churn tracker shows the average and the assumption", /Average over these months/.test(await page.getByTestId("churn-tracker").innerText()));
 
   // -- channel test view and the cash buffer
+  // Cash on hand falls a month's fixed costs every month, so make room for a $25-35/day test regardless of the date
+  // (the original capital comes back with the rest of the settings at the end).
+  await db.from("growth_settings").update({ starting_capital_cents: 5_000_000 }).eq("id", true);
+  await page.goto(`${base}/growth`, { waitUntil: "networkidle" });
   await page.locator("summary", { hasText: "Channel test: channels side by side" }).click();
   const test = page.getByTestId("channel-test");
   check("channel test shows six channels side by side", (await test.getByTestId("channel-cards").locator('[data-testid^="channel-card-"]').count()) === 6);
