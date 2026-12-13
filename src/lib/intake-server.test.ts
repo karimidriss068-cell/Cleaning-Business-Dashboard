@@ -3,20 +3,21 @@ import { CONSENT_VERSION, CONSENT_WORDING } from "@/lib/intake";
 import { clientIp, handleIntake, hashKey, MAX_BODY_BYTES, type IntakeDeps } from "@/lib/intake-server";
 
 const SALT = "test-salt-0123456789";
-const good = { name: "Maria Del Rio", phone: "(332) 555-0101", email: "maria@example.com", borough: "queens", serviceType: "commercial", consent: true, consentVersion: CONSENT_VERSION, elapsedMs: 6000, turnstileToken: "tok" };
+const good = { name: "Maria Del Rio", phone: "(332) 555-0101", email: "maria@example.com", zip: "12345", serviceType: "residential", consent: true, consentVersion: CONSENT_VERSION, elapsedMs: 6000, turnstileToken: "tok" };
 const jsonHeaders = (extra: Record<string, string> = {}) => new Headers({ "content-type": "application/json", "x-real-ip": "203.0.113.7", ...extra });
 const noon = () => new Date("2026-11-04T17:00:00Z");
 
 type Call = { fn: string; args: Record<string, unknown> };
 
 /** An in-memory stand-in for the two database functions the handler uses. */
-function setup(over: { env?: Record<string, string | undefined>; turnstile?: "pass" | "fail" | "down"; intakeError?: { code: string; message: string } } = {}) {
+function setup(over: { env?: Record<string, string | undefined>; turnstile?: "pass" | "fail" | "down"; intakeError?: { code: string; message: string }; context?: { commercialEnabled: boolean; zips: string[]; cities: string[] } } = {}) {
   const calls: Call[] = [];
   const hits = new Map<string, number>();
   const people = new Set<string>();
   const db = {
     rpc: vi.fn(async (fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args });
+      if (fn === "public_intake_context") return { data: over.context ?? { commercialEnabled: false, zips: [], cities: [] }, error: null };
       if (fn === "intake_rate_hit") {
         const key = String(args.p_key);
         const n = (hits.get(key) ?? 0) + 1;
@@ -51,7 +52,7 @@ describe("a good submission", () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ ok: true, message: "We'll reach out within 15 minutes." });
     const [c] = s.intakeCalls();
-    expect(c.args).toMatchObject({ p_first_name: "Maria", p_last_name: "Del Rio", p_phone: "+13325550101", p_email: "maria@example.com", p_service_type: "commercial", p_borough: "queens", p_consent: true });
+    expect(c.args).toMatchObject({ p_first_name: "Maria", p_last_name: "Del Rio", p_phone: "+13325550101", p_email: "maria@example.com", p_service_type: "residential", p_zip: "12345", p_consent: true });
   });
   it("stores the server's own consent wording, not text from the browser, and a hashed address", async () => {
     const s = setup();
@@ -77,7 +78,7 @@ describe("bad input", () => {
     ["no name", { ...good, name: "" }],
     ["bad phone", { ...good, phone: "12" }],
     ["bad email", { ...good, email: "nope" }],
-    ["unknown borough", { ...good, borough: "mars" }],
+    ["bad zip", { ...good, zip: "mars" }],
     ["unexpected field", { ...good, isAdmin: true }],
     ["text consent without a phone", { ...good, phone: undefined }],
     ["a link as a name", { ...good, name: "http://spam.example" }],
@@ -236,5 +237,39 @@ describe("clientIp and hashKey", () => {
   it("hashes to 64 hex characters and depends on the salt", () => {
     expect(hashKey("a".repeat(16), "x")).toMatch(/^[0-9a-f]{64}$/);
     expect(hashKey("a".repeat(16), "x")).not.toBe(hashKey("b".repeat(16), "x"));
+  });
+});
+
+describe("what we clean and where", () => {
+  it("passes the zip to the database", async () => {
+    const s = setup();
+    await send(s.deps, good);
+    expect(s.intakeCalls()[0]?.args.p_zip).toBe("12345");
+    expect(s.intakeCalls()[0]?.args).not.toHaveProperty("p_borough");
+  });
+  it("needs a 5-digit zip", async () => {
+    expect((await send(setup().deps, { ...good, zip: "1234" })).status).toBe(400);
+    expect((await send(setup().deps, { ...good, zip: undefined })).status).toBe(400);
+  });
+  it("refuses commercial work while commercial bidding is off, and takes it once it is on", async () => {
+    const off = await send(setup().deps, { ...good, serviceType: "commercial" });
+    expect(off.status).toBe(400);
+    const s = setup({ context: { commercialEnabled: true, zips: [], cities: [] } });
+    expect((await send(s.deps, { ...good, serviceType: "commercial" })).status).toBe(200);
+  });
+  it("turns nobody away until a service area is set, then refuses zips outside it", async () => {
+    expect((await send(setup().deps, { ...good, zip: "99999" })).status).toBe(200);
+    const area = { commercialEnabled: false, zips: ["12345"], cities: [] };
+    const outside = await send(setup({ context: area }).deps, { ...good, zip: "99999" });
+    expect(outside.status).toBe(400);
+    expect(outside.body).toMatchObject({ ok: false, fields: { zip: ["We don't clean in that zip code yet."] } });
+    expect((await send(setup({ context: area }).deps, good)).status).toBe(200);
+  });
+  it("does not count a refused zip against the person's limit or store anything", async () => {
+    const area = { commercialEnabled: false, zips: ["12345"], cities: [] };
+    const s = setup({ context: area });
+    await send(s.deps, { ...good, zip: "99999" });
+    expect(s.intakeCalls()).toHaveLength(0);
+    expect(s.calls.filter((c) => c.fn === "intake_rate_hit" && String(c.args.p_key).startsWith("p:"))).toHaveLength(0);
   });
 });

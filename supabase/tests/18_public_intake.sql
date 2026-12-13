@@ -5,7 +5,7 @@ declare
   owner uuid := gen_random_uuid(); staff uuid := gen_random_uuid(); u1 uuid := gen_random_uuid();
   s1 uuid; camp uuid; res jsonb; res2 jsonb; r text := ''; n int; c uuid; l uuid; ok boolean;
   v_today date := (now() at time zone 'America/New_York')::date;
-  w text := 'I agree to receive texts from Keystone Clean about my request. Msg & data rates may apply. Reply STOP to opt out.';
+  w text := 'I agree to receive texts from MAKI Clean about my request. Msg & data rates may apply. Reply STOP to opt out.';
 begin
   insert into auth.users (id, email, aud, role) values
     (owner, 'o@test.invalid', 'authenticated', 'authenticated'), (staff, 's@test.invalid', 'authenticated', 'authenticated'),
@@ -124,6 +124,23 @@ begin
   exception when insufficient_privilege then r := r || 'anon-intake=denied '; end;
   begin perform public.find_lead_duplicates('332-555-0350', null); r := r || 'anon-find-dups=ALLOWED(BAD) ';
   exception when insufficient_privilege then r := r || 'anon-find-dups=denied '; end;
+
+  begin perform public.public_intake_context(); r := r || 'anon-context=ALLOWED(BAD) ';
+  exception when insufficient_privilege then r := r || 'anon-context=denied '; end;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', staff, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin perform public.public_intake_context(); r := r || 'staff-context=ALLOWED(BAD) ';
+  exception when insufficient_privilege then r := r || 'staff-context=denied '; end;
+
+  -- the zip: stored on the contact, 5 digits only, and the context answers for the service role
+  execute 'reset role';
+  execute 'set local role service_role';
+  res := public.intake_lead('Zed', 'Zip', '332-555-0388', null, 'residential', null, '{}', null, false, null, null, null, '60601');
+  r := r || 'zip-stored=' || coalesce((select zip from public.contacts where id = (res ->> 'contact_id')::uuid), 'NULL') || ' ';
+  begin perform public.intake_lead('Bad', 'Zip', '332-555-0387', null, 'residential', null, '{}', null, false, null, null, null, '6060'); r := r || 'short-zip=ALLOWED(BAD) ';
+  exception when sqlstate 'KC005' then r := r || 'short-zip=refused '; end;
+  r := r || 'context-keys=' || (select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_intake_context()) k) || ' ';
 
   execute 'reset role';
   raise exception 'RESULTS: %', r;

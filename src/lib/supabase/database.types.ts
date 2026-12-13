@@ -4210,6 +4210,7 @@ export type Database = {
           p_phone: string
           p_service_type: Database["public"]["Enums"]["lead_service_type"]
           p_utm?: Json
+          p_zip?: string
         }
         Returns: Json
       }
@@ -4302,6 +4303,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      public_intake_context: { Args: Record<PropertyKey, never>; Returns: Json }
       reassign_job: {
         Args: {
           p_crew_id: string

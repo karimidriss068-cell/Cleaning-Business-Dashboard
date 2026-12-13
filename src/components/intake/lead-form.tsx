@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Script from "next/script";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { BOROUGHS, boroughLabel } from "@/lib/leads";
+import { serviceTypeLabel } from "@/lib/leads";
+import type { ServiceTypeValue } from "@/config/business";
 import { CONSENT_VERSION, CONSENT_WORDING, HONEYPOT_FIELD, intakeSchema, type IntakeResponse } from "@/lib/intake";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,7 +22,8 @@ declare global {
   }
 }
 
-const boroughItems = BOROUGHS.map((b) => ({ value: b, label: boroughLabel(b) }));
+// What each request type is called on the public form (the staff labels are shorter).
+const typeWords: Record<ServiceTypeValue, string> = { residential: "Home cleaning, one time", recurring: "Regular cleaning (weekly or every other week)", move_out: "Move-in or move-out cleaning", commercial: "Commercial or office cleaning" };
 const UTM_KEYS = ["source", "medium", "campaign", "term", "content"] as const;
 
 /** The campaign tags and page address, read from this page's own address (the embed script copies the host page's onto it). */
@@ -37,16 +39,16 @@ function readTracking() {
   return { utm, page };
 }
 
-type Fields = Partial<Record<"name" | "phone" | "email" | "borough" | "serviceType" | "consent" | "form", string>>;
+type Fields = Partial<Record<"name" | "phone" | "email" | "zip" | "serviceType" | "consent" | "form", string>>;
 
-export function LeadForm({ siteKey }: { siteKey: string | null }) {
+export function LeadForm({ siteKey, serviceTypes }: { siteKey: string | null; serviceTypes: readonly ServiceTypeValue[] }) {
   const uid = useId();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [borough, setBorough] = useState("");
-  // Residential work is hidden (src/config/business.ts); the form takes commercial bid requests only.
-  const serviceType = "commercial";
+  const [zip, setZip] = useState("");
+  const [serviceType, setServiceType] = useState<string>(serviceTypes[0] ?? "residential");
+  const typeItems = serviceTypes.map((t) => ({ value: t, label: typeWords[t] ?? serviceTypeLabel[t] }));
   const [consent, setConsent] = useState(false);
   const [trap, setTrap] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function LeadForm({ siteKey }: { siteKey: string | null }) {
     const { utm, page } = readTracking();
     const payload = {
       name, phone: phone || undefined, email: email || undefined,
-      borough: borough || undefined, serviceType, consent,
+      zip: zip || undefined, serviceType, consent,
       consentVersion: consent ? CONSENT_VERSION : undefined,
       page, utm,
       [HONEYPOT_FIELD]: trap || undefined,
@@ -158,8 +160,8 @@ export function LeadForm({ siteKey }: { siteKey: string | null }) {
       <GlassPanel level="card" className="p-5 sm:p-8">
         <form onSubmit={submit} noValidate className="space-y-5" aria-describedby={errors.form ? `${uid}-form-error` : undefined}>
           <div className="space-y-1">
-            <h1 className="font-heading text-2xl font-semibold text-ink">Request a commercial cleaning bid</h1>
-            <p className="text-sm text-ink-muted">Tell us about the building or project. It takes under a minute.</p>
+            <h1 className="font-heading text-2xl font-semibold text-ink">Request a cleaning</h1>
+            <p className="text-sm text-ink-muted">Tell us what you need and we will get back to you. It takes under a minute.</p>
           </div>
 
           <div className="space-y-1.5">
@@ -181,14 +183,19 @@ export function LeadForm({ siteKey }: { siteKey: string | null }) {
             </div>
           </div>
 
-          <div className="grid gap-5">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label id={`${uid}-borough-l`}>Borough</Label>
-              <Select items={boroughItems} value={borough || null} onValueChange={(v) => v && setBorough(v)}>
-                <SelectTrigger className="h-12 w-full" aria-labelledby={`${uid}-borough-l`} aria-invalid={!!err("borough")} data-testid="borough"><SelectValue placeholder="Choose one" /></SelectTrigger>
-                <SelectContent>{boroughItems.map((b) => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}</SelectContent>
+              <Label id={`${uid}-type-l`}>What do you need?</Label>
+              <Select items={typeItems} value={serviceType} onValueChange={(v) => v && setServiceType(v)}>
+                <SelectTrigger className="h-12 w-full" aria-labelledby={`${uid}-type-l`} aria-invalid={!!err("serviceType")} data-testid="service-type"><SelectValue /></SelectTrigger>
+                <SelectContent>{typeItems.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
               </Select>
-              {err("borough") && <p role="alert" className="text-[13px] text-danger">{err("borough")}</p>}
+              {err("serviceType") && <p role="alert" className="text-[13px] text-danger">{err("serviceType")}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${uid}-zip`}>Zip code</Label>
+              <Input id={`${uid}-zip`} name="zip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} autoComplete="postal-code" aria-invalid={!!err("zip")} aria-describedby={err("zip") ? `${uid}-zip-e` : undefined} className="h-12" data-testid="zip" />
+              {err("zip") && <p id={`${uid}-zip-e`} role="alert" className="text-[13px] text-danger">{err("zip")}</p>}
             </div>
           </div>
 
@@ -212,7 +219,7 @@ export function LeadForm({ siteKey }: { siteKey: string | null }) {
 
           {errors.form && <p id={`${uid}-form-error`} role="alert" className="text-sm text-danger" data-testid="form-error">{errors.form}</p>}
           <Button type="submit" disabled={pending} className="h-14 w-full text-base" data-testid="submit">
-            {pending ? <><Loader2 className="animate-spin" aria-hidden /> Sending…</> : "Request a bid"}
+            {pending ? <><Loader2 className="animate-spin" aria-hidden /> Sending…</> : "Request a cleaning"}
           </Button>
         </form>
       </GlassPanel>

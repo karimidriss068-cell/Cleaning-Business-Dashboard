@@ -83,7 +83,9 @@ function runSql(sql) {
   }
 }
 
+let profileBefore = null;
 async function cleanup() {
+  if (profileBefore) await db.from("business_profile").update(profileBefore).eq("id", true);
   const phones = PHONES.map((p) => `'${p}'`).join(",");
   runSql(`begin;
 delete from public.opt_outs where value in (${phones}) and value not in (select phone from public.contacts where phone is not null and source is distinct from 'other');
@@ -94,6 +96,9 @@ delete from public.intake_hits where created_at >= '${t0}';
 commit;`);
 }
 await cleanup(); // leftovers of an aborted run
+// The form follows the owner's settings, so the test fixes them (commercial off, no service area) and puts them back.
+profileBefore = (await db.from("business_profile").select("service_zips, service_cities, commercial_enabled").single()).data;
+await db.from("business_profile").update({ service_zips: [], service_cities: [], commercial_enabled: false }).eq("id", true);
 const { data: taken } = await db.from("contacts").select("id").or(`phone.in.(${PHONES.join(",")}),email.like.${EMAIL_LIKE}`);
 if (taken?.length) throw new Error("refusing: a test phone number or email already belongs to a real or demo contact");
 
@@ -112,7 +117,7 @@ for (let i = 0; i < 60; i++) {
 let ipn = 0;
 const newIp = () => `203.0.113.${(ipn = ipn + 1)}`;
 const good = (i, over = {}) => ({
-  name: "E2E Intake", phone: phone(i), email: undefined, borough: "queens", serviceType: "commercial",
+  name: "E2E Intake", phone: phone(i), email: undefined, zip: "12345", serviceType: "residential",
   consent: true, consentVersion: undefined, elapsedMs: 5000, turnstileToken: "good-token", utm: {}, ...over,
 });
 const consentVersion = readFileSync("src/lib/intake.ts", "utf8").match(/CONSENT_VERSION = "([^"]+)"/)[1];
@@ -148,7 +153,7 @@ try {
   const j1 = await r1.json();
   check("good submission: 200 with a reply promise", r1.status === 200 && j1.ok === true && /reach out/.test(j1.message), JSON.stringify(j1));
   const c1 = await contactBy(e164(1));
-  check("contact stored: name split, phone E.164, email lowercase, borough", c1?.first_name === "Maria" && c1?.last_name === "Del Rio" && c1?.email === "e2e-intake-a@example.com" && c1?.borough === "queens", JSON.stringify(c1));
+  check("contact stored: name split, phone E.164, email lowercase, zip", c1?.first_name === "Maria" && c1?.last_name === "Del Rio" && c1?.email === "e2e-intake-a@example.com" && c1?.zip === "12345", JSON.stringify(c1));
   const l1 = c1 ? await leadsOf(c1.id) : [];
   check("one new lead from google with the campaign, channel and creative from the tags", l1.length === 1 && l1[0].stage === "new" && l1[0].source === "google" && l1[0].campaign_id !== null && l1[0].channel === "google_search" && l1[0].creative === "Ad A", JSON.stringify(l1[0]));
   check("campaign tags kept on the contact", c1?.utm_source === "google" && c1?.utm_medium === "cpc" && c1?.utm_campaign === CAMPAIGN);
@@ -160,7 +165,7 @@ try {
   check("texting switched on for the new contact, sourced from the web form", c1?.sms_consent === true && c1?.sms_consent_source === "web_form");
 
   // -- duplicate: same person, same answer, nothing doubled
-  const r1b = await post(good(1, { name: "Maria D", serviceType: "commercial" }));
+  const r1b = await post(good(1, { name: "Maria D", serviceType: "recurring" }));
   const j1b = await r1b.json();
   check("duplicate: same 200 answer as a new lead", r1b.status === 200 && JSON.stringify(j1b) === JSON.stringify(j1));
   const { data: samePhone } = await db.from("contacts").select("id").eq("phone", e164(1));
@@ -183,8 +188,8 @@ try {
   // -- bad input
   for (const [label, body] of [
     ["not JSON", "{nope"], ["empty object", {}], ["blank name", good(4, { name: " " })], ["bad phone", good(4, { phone: "12" })],
-    ["bad email", good(4, { phone: undefined, email: "nope", consent: false })], ["unknown borough", good(4, { borough: "mars" })],
-    ["unknown service", good(4, { serviceType: "x" })], ["residential is hidden", good(4, { serviceType: "residential" })], ["unknown field", good(4, { admin: true })], ["link as name", good(4, { name: "see http://spam.example" })],
+    ["bad email", good(4, { phone: undefined, email: "nope", consent: false })], ["bad zip", good(4, { zip: "mars" })],
+    ["unknown service", good(4, { serviceType: "x" })], ["commercial is off", good(4, { serviceType: "commercial" })], ["unknown field", good(4, { admin: true })], ["link as name", good(4, { name: "see http://spam.example" })],
     ["huge body", good(4, { name: "x".repeat(20000) })],
   ]) {
     const r = await post(body);
@@ -220,6 +225,21 @@ try {
   check("same person from new addresses: 3 then 429", pcodes.join(",") === "200,200,200,429", pcodes.join(","));
 
   // ============================================================ Part B: browser
+  // what we clean and where: set by the owner, enforced on the server
+  {
+    const setProfile = (patch) => db.from("business_profile").update(patch).eq("id", true);
+    await setProfile({ service_zips: ["12345"] });
+    const outside = await post(good(5, { zip: "99999" }));
+    const outsideJson = await outside.json();
+    check("a zip outside the service area is refused with a plain message", outside.status === 400 && /don't clean in that zip/.test(outsideJson.message) && !(await contactBy(e164(5))), JSON.stringify(outsideJson));
+    const inside = await post(good(5, { zip: "12345" }));
+    check("a zip inside the service area is taken", inside.status === 200 && !!(await contactBy(e164(5))));
+    await setProfile({ service_zips: [], commercial_enabled: true });
+    const comm = await post(good(6, { serviceType: "commercial" }));
+    check("commercial requests are taken once commercial bidding is on", comm.status === 200 && !!(await contactBy(e164(6))));
+    await setProfile({ commercial_enabled: false });
+  }
+
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   const stub = (ctx) => ctx.route("https://challenges.cloudflare.com/**", (route) =>
@@ -236,8 +256,7 @@ try {
   const fillForm = async (scope, i, { consent = true, name = "Browser Tester" } = {}) => {
     await scope.getByLabel("Your name").fill(name);
     await scope.getByLabel("Mobile phone").fill(phone(i));
-    await scope.getByTestId("borough").click();
-    await scope.getByRole("option", { name: "Brooklyn" }).click();
+    await scope.getByTestId("zip").fill("12345");
     if (consent) await scope.getByTestId("consent").click();
   };
 
@@ -274,7 +293,7 @@ try {
     const page = await ctx.newPage();
     watch(page);
     await page.goto(`http://127.0.0.1:${HOST_PORT}/?utm_source=google&utm_medium=cpc&utm_campaign=${encodeURIComponent(CAMPAIGN)}`, { waitUntil: "networkidle" });
-    const frame = page.frameLocator("iframe[title='Request a commercial cleaning bid']");
+    const frame = page.frameLocator("iframe[title='Request a cleaning']");
     await frame.getByLabel("Your name").waitFor({ timeout: 15000 });
     const h = await page.locator("iframe").evaluate((f) => f.getBoundingClientRect().height);
     check("embedded: the frame is sized to the form (no inner scroll)", h > 300 && h < 1400, h);

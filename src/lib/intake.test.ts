@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONSENT_VERSION, intakeSchema, replyExpectation, splitName } from "@/lib/intake";
 
-const valid = { name: "Maria Del Rio", phone: "(332) 555-0101", email: "maria@example.com", borough: "queens", serviceType: "commercial", consent: true, consentVersion: CONSENT_VERSION };
+const valid = { name: "Maria Del Rio", phone: "(332) 555-0101", email: "maria@example.com", zip: "12345", serviceType: "residential", consent: true, consentVersion: CONSENT_VERSION };
 
 describe("intakeSchema", () => {
   it("accepts a normal submission", () => {
@@ -21,9 +21,9 @@ describe("intakeSchema", () => {
   it.each([["123"], ["abcdefghij"], ["+44 20 7946 0958"]])("refuses the phone %s", (phone) => {
     expect(intakeSchema.safeParse({ ...valid, phone }).success).toBe(false);
   });
-  it("refuses a bad email, an unknown borough and an unknown service", () => {
+  it("refuses a bad email, a bad zip and an unknown service", () => {
     expect(intakeSchema.safeParse({ ...valid, email: "nope" }).success).toBe(false);
-    expect(intakeSchema.safeParse({ ...valid, borough: "mars" }).success).toBe(false);
+    expect(intakeSchema.safeParse({ ...valid, zip: "mars" }).success).toBe(false);
     expect(intakeSchema.safeParse({ ...valid, serviceType: "window_washing" }).success).toBe(false);
     // Home cleaning is what the public form is for; commercial is allowed by the schema and decided by the switch on the server.
     expect(intakeSchema.safeParse({ ...valid, serviceType: "residential" }).success).toBe(true);

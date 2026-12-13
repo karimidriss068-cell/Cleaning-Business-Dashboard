@@ -4,6 +4,9 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { normalizeEmail, normalizeUsPhone } from "@/lib/leads";
+import { shownServiceTypes } from "@/config/business";
+import { areaStatus } from "@/lib/service-area";
+import { intakeContextSchema, NO_CONTEXT, type IntakeContext } from "@/lib/schemas/intake-context";
 import {
   CONSENT_VERSION,
   CONSENT_WORDING,
@@ -49,6 +52,13 @@ export function hashKey(salt: string, value: string): string {
 }
 
 const isLocal = (url: string) => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(url);
+
+/** The service area and the commercial switch, read with the service role. A failed read falls back to the safe default. */
+export async function loadIntakeContext(db: Pick<SupabaseClient<Database>, "rpc">): Promise<IntakeContext> {
+  const { data, error } = await db.rpc("public_intake_context");
+  const parsed = error ? null : intakeContextSchema.safeParse(data);
+  return parsed?.success ? parsed.data : NO_CONTEXT;
+}
 
 async function verifyTurnstile(deps: IntakeDeps, token: string | undefined, ip: string): Promise<"ok" | "failed" | "unavailable"> {
   const secret = deps.env.TURNSTILE_SECRET_KEY;
@@ -128,6 +138,15 @@ export async function handleIntake(deps: IntakeDeps, rawBody: string, headers: P
     return { status: 403, body: { ok: false, error: "captcha", message: "We couldn't confirm you're not a robot. Please try again." } };
   }
 
+  // What we clean and where: decided by the owner's settings, after the bot checks and before the person is counted.
+  const context = await loadIntakeContext(deps.db);
+  if (!shownServiceTypes(context.commercialEnabled).includes(v.serviceType)) {
+    return { status: 400, body: { ok: false, error: "invalid", message: "Please choose one of the cleaning types listed.", fields: { serviceType: ["Please choose one of the cleaning types listed."] } } };
+  }
+  if (areaStatus({ zips: context.zips, cities: context.cities }, { zip: v.zip }) === "outside") {
+    return { status: 400, body: { ok: false, error: "invalid", message: "We don't clean in that zip code yet.", fields: { zip: ["We don't clean in that zip code yet."] } } };
+  }
+
   const phone = v.phone ? normalizeUsPhone(v.phone) : null;
   const email = v.email ? normalizeEmail(v.email) : null;
   const person = await withinLimit(deps, `p:${hashKey(salt, `person:${phone ?? email}`)}`, PERSON_LIMIT);
@@ -149,7 +168,7 @@ export async function handleIntake(deps: IntakeDeps, rawBody: string, headers: P
     p_phone: phone as string,
     p_email: email as string,
     p_service_type: v.serviceType,
-    p_borough: v.borough,
+    p_zip: v.zip,
     p_utm: v.utm,
     p_page: v.page as string,
     p_consent: v.consent,

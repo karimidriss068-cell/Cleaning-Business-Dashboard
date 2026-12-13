@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BOROUGHS, normalizeEmail, normalizeUsPhone } from "@/lib/leads";
+import { normalizeEmail, normalizeUsPhone } from "@/lib/leads";
 import { ALL_SERVICE_TYPES } from "@/config/business";
 import { brand } from "@/config/brand";
 
@@ -49,7 +49,7 @@ export const intakeSchema = z
     // Checked per field (not in superRefine) so every bad field is reported at once.
     phone: z.string().trim().max(30).refine((v) => normalizeUsPhone(v) !== null, "That isn't a valid US phone number").optional(),
     email: z.string().trim().max(254).refine((v) => z.string().email().safeParse(normalizeEmail(v)).success, "That email address isn't valid").optional(),
-    borough: z.enum(BOROUGHS, { message: "Choose your borough" }),
+    zip: z.string().trim().regex(/^\d{5}$/, "Enter your 5-digit zip code"),
     serviceType: z.enum(ALL_SERVICE_TYPES, { message: "Choose what you need cleaned" }),
     consent: z.boolean(),
     consentVersion: z.string().max(40).optional(),
