@@ -5,7 +5,7 @@
  *
  *   npm run build && npm run e2e:leads
  *
- * As office staff on desktop: sees the six stages, that a residential opportunity is hidden, drags one
+ * As office staff on desktop: sees the six stages (commercial bidding on), that the residential and commercial opportunities both show, and with commercial off only the residential one, in residential words, drags one
  * between stages, adds one with quick add (Cmd+K), sees the duplicate warning, saves the bid fields
  * (value, bid due date, site visit, chance), shows Build bid, and drags to Lost
  * (which asks why). On a phone: moves one with the Move sheet. As a cleaner: cannot reach or read them.
@@ -103,7 +103,7 @@ try {
     if (error) throw error;
     return make("subcontractor", { subcontractor_id: sub.id });
   })();
-  // A commercial opportunity to drag around, and a residential one that must stay hidden.
+  // A commercial opportunity to drag around, and a residential one that shows too (and is all there is with commercial off).
   const picked = await mkLead(PICK_PHONE, "Atlas", "commercial", "new", { expected_value_cents: 750000 });
   const hidden = await mkLead(RES_PHONE, "Hidden", "residential", "new");
   pick = picked;
@@ -129,9 +129,22 @@ await page.getByRole("heading", { level: 1, name: "Pipeline" }).waitFor();
 await page.waitForTimeout(600);
 const cols = await page.locator('[data-testid="board"] [data-stage]').count();
 check("board shows the six stage columns", cols === 6, String(cols));
-check("a residential opportunity is hidden from the pipeline", (await page.locator(`[data-lead-card="${hidden.id}"]`).count()) === 0 && !(await page.locator("body").innerText()).includes("Hidden E2E"));
+check("a residential opportunity is shown beside the commercial one", (await page.locator(`[data-testid="board"] [data-lead-card="${hidden.id}"]`).count()) === 1);
 check("the commercial one is shown with its value", (await page.locator(`[data-testid="board"] [data-lead-card="${pick.id}"]`).innerText()).includes("$7,500"));
 check("stages use the business words", (await page.locator('[data-testid="board"]').innerText()).includes("Bid sent") && (await page.locator('[data-testid="board"]').innerText()).includes("Won"));
+
+// With commercial bidding off: residential words, no Site visit column, no commercial opportunity
+await db.from("business_profile").update({ commercial_enabled: false }).eq("id", true);
+await page.goto(`${base}/leads`, { waitUntil: "networkidle" });
+const offBoard = await page.locator('[data-testid="board"]').innerText();
+check("with commercial off, the board has five stage columns", (await page.locator('[data-testid="board"] [data-stage]').count()) === 5);
+check("with commercial off, the words are Quote sent and Booked (no Bid sent or Site visit)", /Quote sent/.test(offBoard) && /Booked/.test(offBoard) && !/Bid sent/.test(offBoard) && !/Site visit/.test(offBoard));
+check("with commercial off, the residential opportunity shows and the commercial one doesn't", (await page.locator(`[data-testid="board"] [data-lead-card="${hidden.id}"]`).count()) === 1 && (await page.locator(`[data-lead-card="${pick.id}"]`).count()) === 0);
+check("with commercial off, a lead drawer has no Build bid", (await page.getByRole("link", { name: /Build bid|Open bid/ }).count()) === 0);
+await db.from("business_profile").update({ commercial_enabled: true }).eq("id", true);
+await page.goto(`${base}/leads`, { waitUntil: "networkidle" });
+await page.getByRole("heading", { level: 1, name: "Pipeline" }).waitFor();
+await page.waitForTimeout(600);
 
 async function drag(leadId, stage) {
   const card = page.locator(`[data-testid="board"] [data-lead-card="${leadId}"]`);

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { ArrowRightLeft, ArrowRightLeft as ChangeIcon, Mail, MessageSquare, Phone, StickyNote, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { BOROUGHS, SOURCES, boroughLabel, formatPhone, sourceLabel, stageLabel } from "@/lib/leads";
+import { BOROUGHS, SOURCES, boroughLabel, formatPhone, sourceLabel } from "@/lib/leads";
+import { useCommercialMode, useStageLabels } from "@/components/leads/stage-labels";
 import { DEFAULT_WIN_BPS } from "@/lib/pipeline";
 import { formatCents, formatNyDateTime, nyWallClock, nyWallTimeToUtc, parseDollarsToCents } from "@/lib/format";
 import { bidLabel, leadTone, type BidStatusKey } from "@/lib/status";
@@ -47,6 +48,8 @@ export function LeadDrawer(props: Props) {
 }
 
 function LeadBody({ lead, team, today, canBid, onMove, onChanged }: Props & { lead: LeadRow }) {
+  const stageLabels = useStageLabels();
+  const commercialMode = useCommercialMode();
   const [pending, start] = useTransition();
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
   const [version, setVersion] = useState(0);
@@ -185,7 +188,7 @@ function LeadBody({ lead, team, today, canBid, onMove, onChanged }: Props & { le
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <StatusPill tone={leadTone(lead.stage)}>{stageLabel[lead.stage]}</StatusPill>
+        <StatusPill tone={leadTone(lead.stage)}>{stageLabels[lead.stage]}</StatusPill>
         <BidDuePill lead={lead} today={today} />
         <FollowUpPill lead={lead} today={today} />
         {lead.stage === "lost" && lead.lostReason && <span className="text-[13px] text-ink-muted">Reason: {lead.lostReason}</span>}
@@ -229,7 +232,7 @@ function LeadBody({ lead, team, today, canBid, onMove, onChanged }: Props & { le
         <div className="grid grid-cols-2 gap-3">
           <PickField label="Source" items={sourceItems} value={form.source} onChange={(v) => setForm((f) => ({ ...f, source: v }))} />
         </div>
-        <fieldset className="space-y-3 rounded-md border border-hairline p-3" aria-label="Bid details">
+        {commercialMode && <fieldset className="space-y-3 rounded-md border border-hairline p-3" aria-label="Bid details">
           <legend className="px-1 text-[13px] font-medium text-ink">Bid</legend>
           <div className="grid grid-cols-2 gap-3">
             <Field id="ld-value" label="Project value ($)"><Input id="ld-value" inputMode="decimal" placeholder="7500" value={form.valueDollars} onChange={set("valueDollars")} className="h-11 md:h-9" /></Field>
@@ -243,7 +246,7 @@ function LeadBody({ lead, team, today, canBid, onMove, onChanged }: Props & { le
             <Input id="ld-win" inputMode="decimal" placeholder={`${DEFAULT_WIN_BPS[lead.stage] / 100} (stage estimate)`} value={form.winPct} onChange={set("winPct")} className="h-11 md:h-9" />
           </Field>
           <p className="text-[12px] text-ink-muted">Stage estimates are placeholders until enough bids have closed. Your own number overrides them.</p>
-        </fieldset>
+        </fieldset>}
         <div className="grid grid-cols-2 gap-3">
           <PickField label="Owner" items={ownerItems} value={form.ownerId} onChange={(v) => setForm((f) => ({ ...f, ownerId: v }))} />
           <Field id="ld-follow" label="Next follow-up"><Input id="ld-follow" type="date" value={form.nextFollowUpOn} onChange={set("nextFollowUpOn")} className="h-11 md:h-9" /></Field>

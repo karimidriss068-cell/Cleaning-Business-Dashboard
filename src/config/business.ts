@@ -1,7 +1,9 @@
-// What the business sells right now. Residential, recurring and move-out work is hidden, not deleted:
-// the rows and the code stay, and widening this list brings them back to every picker and the board.
-export const BUSINESS_FOCUS = "commercial" as const;
-export const SHOWN_SERVICE_TYPES = ["commercial"] as const;
+// What the business sells. Residential, recurring and move-out work is always shown; commercial work only while
+// commercial bidding is switched on (Settings, owner). Widening or narrowing the list is the switch's job, not an edit here.
+export const RESIDENTIAL_SERVICE_TYPES = ["residential", "recurring", "move_out"] as const;
+export const ALL_SERVICE_TYPES = ["residential", "recurring", "move_out", "commercial"] as const;
+export type ServiceTypeValue = (typeof ALL_SERVICE_TYPES)[number];
+export const shownServiceTypes = (commercialEnabled: boolean): readonly ServiceTypeValue[] => (commercialEnabled ? ALL_SERVICE_TYPES : RESIDENTIAL_SERVICE_TYPES);
 
 /**
  * Default wording under the price on a printed bid. A starting point to review, not legal advice: change

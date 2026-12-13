@@ -11,7 +11,17 @@ import type { LeadStage } from "@/lib/status";
 export const LEAD_STAGES: LeadStage[] = ["new", "site_visit", "quoted", "follow_up", "won", "lost"];
 export const OPEN_STAGES: LeadStage[] = ["new", "site_visit", "quoted", "follow_up"];
 
-export const stageLabel: Record<LeadStage, string> = { new: "Lead", site_visit: "Site visit", quoted: "Bid sent", follow_up: "Follow-up", won: "Won", lost: "Lost" };
+/** The pipeline words: Quote sent and Booked for residential, Bid sent and Won while commercial bidding is on. */
+export const stageLabelsFor = (commercial: boolean): Record<LeadStage, string> =>
+  commercial
+    ? { new: "Lead", site_visit: "Site visit", quoted: "Bid sent", follow_up: "Follow-up", won: "Won", lost: "Lost" }
+    : { new: "Lead", site_visit: "Site visit", quoted: "Quote sent", follow_up: "Follow-up", won: "Booked", lost: "Lost" };
+/** Commercial wording, kept for code and tests that name the stages without a screen around them. */
+export const stageLabel: Record<LeadStage, string> = stageLabelsFor(true);
+
+/** Site visit is a bidding step: without commercial bidding its column only shows if a lead is still sitting there. */
+export const visibleStages = (commercial: boolean, occupied: ReadonlySet<LeadStage> = new Set()): LeadStage[] =>
+  LEAD_STAGES.filter((s) => commercial || s !== "site_visit" || occupied.has(s));
 
 export const SERVICE_TYPES = ["residential", "recurring", "move_out", "commercial"] as const;
 export type ServiceType = (typeof SERVICE_TYPES)[number];

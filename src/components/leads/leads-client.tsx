@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { LEAD_STAGES, planStageMove, stageLabel } from "@/lib/leads";
+import { LEAD_STAGES, planStageMove, visibleStages } from "@/lib/leads";
+import { useCommercialMode, useStageLabels } from "@/components/leads/stage-labels";
 import type { LeadStage } from "@/lib/status";
 import type { LeadRow, TeamMember } from "@/lib/leads-data";
 import { moveLead } from "@/app/actions/leads";
@@ -18,19 +19,20 @@ import { MoveSheet, type MoveState } from "./move-sheet";
 const QUOTE_FOR_STAGE: Partial<Record<LeadStage, string>> = { quoted: "sent", won: "accepted", lost: "declined" };
 
 function Column({ stage, count, children }: { stage: LeadStage; count: number; children: React.ReactNode }) {
+  const stageLabels = useStageLabels();
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   return (
     <section
       ref={setNodeRef}
       data-stage={stage}
-      aria-label={`${stageLabel[stage]}, ${count} ${count === 1 ? "opportunity" : "opportunities"}`}
+      aria-label={`${stageLabels[stage]}, ${count} ${count === 1 ? "opportunity" : "opportunities"}`}
       className={cn(
         "flex min-h-[320px] min-w-0 flex-col rounded-md border glass-flat transition-colors duration-fast",
         isOver && "bg-brand/[0.06] shadow-[inset_0_0_0_1px_var(--kc-accent)]",
       )}
     >
       <h2 className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-2.5">
-        <StatusPill tone={leadTone(stage)}>{stageLabel[stage]}</StatusPill>
+        <StatusPill tone={leadTone(stage)}>{stageLabels[stage]}</StatusPill>
         <span className="text-[13px] text-ink-muted tabular">{count}</span>
       </h2>
       <div className="flex-1 space-y-2 p-2">{children}</div>
@@ -44,6 +46,7 @@ function Column({ stage, count, children }: { stage: LeadStage; count: number; c
  * Dropping on Lost asks why first. Phones get the same stages as a list.
  */
 export function LeadsClient({ initialLeads, team, today, now, openId, canBid }: { initialLeads: LeadRow[]; team: TeamMember[]; today: string; now: string; openId: string | null; canBid: boolean }) {
+  const stageLabels = useStageLabels();
   const router = useRouter();
   const [leads, setLeads] = useState(initialLeads);
   const [openLead, setOpenLead] = useState<string | null>(openId && initialLeads.some((l) => l.id === openId) ? openId : null);
@@ -56,6 +59,8 @@ export function LeadsClient({ initialLeads, team, today, now, openId, canBid }: 
     for (const l of leads) m.get(l.stage)?.push(l);
     return m;
   }, [leads]);
+  const commercial = useCommercialMode();
+  const stages = useMemo(() => visibleStages(commercial, new Set(leads.filter((l) => l.stage === "site_visit").map((l) => l.stage))), [commercial, leads]);
   const current = leads.find((l) => l.id === openLead) ?? null;
 
   const patch = (id: string, p: Partial<LeadRow>) => setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)));
@@ -74,7 +79,7 @@ export function LeadsClient({ initialLeads, team, today, now, openId, canBid }: 
     const res = await moveLead({ leadId: lead.id, expectedUpdatedAt: lead.updatedAt, stage, lostReason });
     if (res.ok) {
       patch(lead.id, { updatedAt: res.updatedAt });
-      toast.success(`${lead.name} → ${stageLabel[stage]}`);
+      toast.success(`${lead.name} → ${stageLabels[stage]}`);
       return;
     }
     patch(lead.id, before); // roll back
@@ -108,7 +113,7 @@ export function LeadsClient({ initialLeads, team, today, now, openId, canBid }: 
     <>
       <DndContext sensors={sensors} collisionDetection={pointerWithin} autoScroll={false} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
         <div className="hidden items-start gap-3 md:grid md:grid-cols-3 xl:grid-cols-6" data-testid="board">
-          {LEAD_STAGES.map((s) => (
+          {stages.map((s) => (
             <Column key={s} stage={s} count={byStage.get(s)?.length ?? 0}>
               {(byStage.get(s) ?? []).map((l) => card(l, true))}
               {(byStage.get(s)?.length ?? 0) === 0 && <p className="px-2 py-6 text-center text-[13px] text-ink-muted">Nothing here.</p>}
@@ -125,10 +130,10 @@ export function LeadsClient({ initialLeads, team, today, now, openId, canBid }: 
       </DndContext>
 
       <div className="space-y-5 md:hidden" data-testid="lead-list">
-        {LEAD_STAGES.map((s) => (
-          <section key={s} aria-label={stageLabel[s]}>
+        {stages.map((s) => (
+          <section key={s} aria-label={stageLabels[s]}>
             <h2 className="mb-2 flex items-center justify-between px-1">
-              <span className="font-heading text-lg font-medium text-ink">{stageLabel[s]}</span>
+              <span className="font-heading text-lg font-medium text-ink">{stageLabels[s]}</span>
               <span className="text-[13px] text-ink-muted tabular">{byStage.get(s)?.length ?? 0}</span>
             </h2>
             <ul className="space-y-2">

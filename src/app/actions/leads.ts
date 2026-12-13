@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { shownServiceTypes } from "@/config/business";
+import { isCommercialEnabled } from "@/lib/business-profile";
 import { loadTimeline, type TimelineEntry } from "@/lib/leads-data";
 import { normalizeEmail, normalizeUsPhone } from "@/lib/leads";
 import {
@@ -35,6 +37,7 @@ export async function createLead(input: unknown): Promise<LeadActionResult<{ lea
   const v = parsed.data;
   const { supabase, user } = await signedIn();
   if (!user) return notSignedIn;
+  if (!shownServiceTypes(await isCommercialEnabled()).includes(v.serviceType)) return invalid("Commercial work is turned off. Choose a home cleaning type.");
 
   const { data, error } = await supabase.rpc("create_lead", {
     p_first_name: v.firstName,

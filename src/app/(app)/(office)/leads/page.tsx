@@ -43,7 +43,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const now = new Date();
   const today = nyToday(now);
   const [{ leads, team }, report] = await Promise.all([
-    loadLeads(supabase, new Date(now.getTime() - 60 * 86400000).toISOString()),
+    loadLeads(supabase, new Date(now.getTime() - 60 * 86400000).toISOString(), commercialOn),
     supabase.rpc("lead_conversion_by_source", { p_from: addDays(today, -89), p_to: today }),
   ]);
   if (report.error) throw new Error(`Conversion report failed: ${report.error.message}`);

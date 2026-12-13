@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followUpStatus, formatPhone, normalizeEmail, normalizeUsPhone, planStageMove, stageLabel, winRatePercent } from "./leads";
+import { followUpStatus, formatPhone, normalizeEmail, normalizeUsPhone, planStageMove, stageLabel, stageLabelsFor, visibleStages, winRatePercent } from "./leads";
 
 describe("normalizeUsPhone", () => {
   it("accepts common US formats", () => {
@@ -56,5 +56,17 @@ describe("winRatePercent", () => {
   it("is booked over decided leads", () => {
     expect(winRatePercent({ booked: 1, lost: 3 })).toBe(25);
     expect(winRatePercent({ booked: 0, lost: 0 })).toBeNull();
+  });
+});
+
+describe("pipeline words follow the commercial switch", () => {
+  it("says Quote sent and Booked for residential, Bid sent and Won while bidding is on", () => {
+    expect(stageLabelsFor(false)).toMatchObject({ new: "Lead", quoted: "Quote sent", won: "Booked", follow_up: "Follow-up", lost: "Lost" });
+    expect(stageLabelsFor(true)).toMatchObject({ quoted: "Bid sent", won: "Won" });
+  });
+  it("hides the Site visit column unless bidding is on or a lead is still in it", () => {
+    expect(visibleStages(false)).toEqual(["new", "quoted", "follow_up", "won", "lost"]);
+    expect(visibleStages(false, new Set(["site_visit" as const]))).toContain("site_visit");
+    expect(visibleStages(true)).toContain("site_visit");
   });
 });

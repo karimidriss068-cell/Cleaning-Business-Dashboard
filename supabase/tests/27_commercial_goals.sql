@@ -10,9 +10,8 @@ begin
   insert into public.subcontractors (display_name, pay_rate_bps, status) values ('Ana', 4000, 'active') returning id into a1;
   insert into public.profiles (user_id, role, full_name, subcontractor_id) values (adm, 'admin', 'A', null), (stf, 'staff', 'S', null), (cln, 'subcontractor', 'Ana', a1);
 
-  -- the old residential share was folded into the commercial target
-  select count(*) into n from public.growth_settings where residential_target_cents = 0 and avg_project_value_cents = 750000 and bid_win_rate_bps = 2500 and net_margin_bps = 3000 and bids_per_month = 6 and selling_hours_per_week = 12;
-  r := r || case when n = 1 then 'DEFAULTS_AND_FOLD ok; ' else 'DEFAULTS_AND_FOLD ALLOWED(BAD); ' end;
+  select count(*) into n from public.growth_settings where residential_target_cents + commercial_target_cents > 0 and avg_project_value_cents = 750000 and bid_win_rate_bps = 2500 and net_margin_bps = 3000 and bids_per_month = 6 and selling_hours_per_week = 12;
+  r := r || case when n = 1 then 'DEFAULTS ok; ' else 'DEFAULTS ALLOWED(BAD); ' end;
 
   perform set_config('request.jwt.claims', json_build_object('sub', stf, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';

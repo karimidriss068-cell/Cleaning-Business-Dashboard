@@ -4,7 +4,8 @@ import { useState } from "react";
 import { saveGhlSettings } from "@/app/actions/ghl";
 import { ghlSettingsSchema } from "@/lib/schemas/ghl";
 import type { GhlPageData } from "@/lib/ghl/status-data";
-import { stageLabel } from "@/lib/leads";
+import { } from "@/lib/leads";
+import { useStageLabels } from "@/components/leads/stage-labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ const STAGES = ["new", "site_visit", "quoted", "follow_up", "won", "lost"] as co
 
 /** The pipeline mapping, whether stage changes are sent to GHL, and the text limits. */
 export function GhlSettingsForm({ settings }: { settings: GhlPageData["settings"] }) {
+  const stageLabels = useStageLabels();
   const { run, pending } = useFinanceAction();
   const [pipelineId, setPipelineId] = useState(settings.pipelineId);
   const [stageIds, setStageIds] = useState<Record<(typeof STAGES)[number], string>>({
@@ -52,7 +54,7 @@ export function GhlSettingsForm({ settings }: { settings: GhlPageData["settings"
           </div>
           {STAGES.map((s) => (
             <div key={s} className="space-y-1.5">
-              <Label htmlFor={`ghl-stage-${s}`}>{stageLabel[s]} stage id</Label>
+              <Label htmlFor={`ghl-stage-${s}`}>{stageLabels[s]} stage id</Label>
               <Input id={`ghl-stage-${s}`} value={stageIds[s]} onChange={(e) => setStageIds({ ...stageIds, [s]: e.target.value })} className="h-11 md:h-9" />
             </div>
           ))}

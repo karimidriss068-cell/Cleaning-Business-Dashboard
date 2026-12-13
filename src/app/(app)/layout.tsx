@@ -11,6 +11,7 @@ import { Ambient } from "@/components/system/ambient";
 import { AppearanceSync } from "@/components/shell/appearance-sync";
 import { loadPreferences } from "@/lib/theme/load-preferences";
 import { isCommercialEnabled } from "@/lib/business-profile";
+import { StageLabelsProvider } from "@/components/leads/stage-labels";
 
 const ROLE_LABELS: Record<MemberRole, string> = {
   owner: "Owner",
@@ -40,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const roleLabel = role ? ROLE_LABELS[role] : "No team profile";
 
   return (
+    <StageLabelsProvider commercial={commercial}>
     <div className="relative flex min-h-dvh" data-crew={role === "subcontractor" ? "" : undefined}>
       <Ambient quiet={role === "subcontractor"} />
       <Sidebar role={role} userName={userName} roleLabel={roleLabel} commercial={commercial} />
@@ -54,5 +56,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {role !== null && role !== "subcontractor" && <QuickAddLead />}
       <AppearanceSync loaded={appearance} />
     </div>
+    </StageLabelsProvider>
   );
 }

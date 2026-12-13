@@ -1,7 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { SHOWN_SERVICE_TYPES } from "@/config/business";
 import { nyToday } from "@/lib/format";
 import { loadProjectFacts } from "@/lib/projects-data";
 import { cashForecast, salesMetrics, type BidFact, type CashForecast, type MonthRevenue, type SalesMetrics } from "@/lib/pipeline-metrics";
@@ -29,7 +28,7 @@ export async function loadCommercialMetrics(db: Db, onHandCents: number | null):
   const today = nyToday();
   const [bidRows, openRows, invoiceRows, payoutRows, rules, settings, projects] = await Promise.all([
     db.from("bids").select("sent_at, current_version, bid_versions(version, price_cents), lead:leads(stage, created_at, closed_at, service_type)").not("sent_at", "is", null).limit(1000),
-    db.from("leads").select("stage, expected_value_cents, win_probability_bps").in("service_type", [...SHOWN_SERVICE_TYPES]).not("stage", "in", "(won,lost)").limit(1000),
+    db.from("leads").select("stage, expected_value_cents, win_probability_bps").in("service_type", ["commercial"]).not("stage", "in", "(won,lost)").limit(1000),
     db.from("invoices").select("status, issued_on, due_on, subtotal_cents, discount_cents, total_cents, amount_paid_cents").not("project_id", "is", null).limit(2000),
     db.from("payouts").select("total_cents").in("status", ["draft", "approved"]),
     db.from("pricing_rules").select("selling_rate_cents").maybeSingle(),
@@ -38,7 +37,7 @@ export async function loadCommercialMetrics(db: Db, onHandCents: number | null):
   ]);
 
   const bids: BidFact[] = (must(bidRows, "Bids") as unknown as { sent_at: string; current_version: number; bid_versions: { version: number; price_cents: number }[]; lead: { stage: LeadStage; created_at: string; closed_at: string | null; service_type: string } | null }[])
-    .filter((b) => b.lead && (SHOWN_SERVICE_TYPES as readonly string[]).includes(b.lead.service_type))
+    .filter((b) => b.lead && b.lead.service_type === "commercial")
     .map((b) => ({
       sentAt: b.sent_at,
       priceCents: Number(b.bid_versions.find((v) => v.version === b.current_version)?.price_cents ?? 0),

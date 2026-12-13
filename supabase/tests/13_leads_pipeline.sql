@@ -11,6 +11,7 @@ begin
   insert into public.subcontractors (display_name, pay_rate_bps, status) values ('Ana', 4000, 'active') returning id into a1;
   insert into public.profiles (user_id, role, full_name, subcontractor_id) values (staff, 'staff', 'S', null), (cleaner, 'subcontractor', 'Ana', a1);
 
+  update public.business_profile set commercial_enabled = false;
   perform set_config('request.jwt.claims', json_build_object('sub', staff, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
 
@@ -122,14 +123,16 @@ begin
   select count(*) into n from public.accounts where id = (res->>'account_id')::uuid and name = 'Shah Law';
   r := r || case when n = 1 then 'COMMERCIAL_ACCOUNT ok; ' else 'COMMERCIAL_ACCOUNT ALLOWED(BAD); ' end;
 
-  -- conversion report by source
-  select count(*) into n from public.lead_conversion_by_source(current_date - 1, current_date + 1) where source = 'google' and (leads > g0 or booked > b0);
-  -- Dana's lead is residential, so the report (commercial only) leaves it out; Priya's commercial lead counts.
-  r := r || case when n = 0 then 'REPORT_RESIDENTIAL_EXCLUDED ok; ' else 'REPORT_RESIDENTIAL_EXCLUDED ALLOWED(BAD); ' end;
-  select count(*) into n from public.lead_conversion_by_source(current_date - 1, current_date + 1) where source = 'referral' and leads >= 1;
-  r := r || case when n = 1 then 'REPORT_COMMERCIAL_COUNTED ok; ' else 'REPORT_COMMERCIAL_COUNTED ALLOWED(BAD); ' end;
+  -- conversion report by source: Dana's residential lead counts, Priya's commercial one doesn't while commercial is off
+  select count(*) into n from public.lead_conversion_by_source(current_date - 1, current_date + 1) where source = 'google' and leads = g0 + 1 and booked = b0 + 1;
+  r := r || case when n = 1 then 'REPORT_RESIDENTIAL_COUNTED ok; ' else 'REPORT_RESIDENTIAL_COUNTED ALLOWED(BAD); ' end;
+  select coalesce(sum(leads), 0) into g0 from public.lead_conversion_by_source(current_date - 1, current_date + 1);
+  execute 'reset role';
+  update public.business_profile set commercial_enabled = true;
+  execute 'set local role authenticated';
+  select coalesce(sum(leads), 0) into b0 from public.lead_conversion_by_source(current_date - 1, current_date + 1);
+  r := r || case when b0 > g0 then 'REPORT_COMMERCIAL_ONLY_WHEN_ON ok; ' else 'REPORT_COMMERCIAL_ONLY_WHEN_ON ALLOWED(BAD); ' end;
 
-  -- cleaner: sees nothing, can call nothing
   perform set_config('request.jwt.claims', json_build_object('sub', cleaner, 'role', 'authenticated')::text, true);
   select count(*) into n from public.leads;
   r := r || case when n = 0 then 'CLEANER_READ_LEADS ok; ' else 'CLEANER_READ_LEADS ALLOWED(BAD); ' end;

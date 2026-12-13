@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { BOROUGHS, SOURCES, boroughLabel, formatPhone, sourceLabel } from "@/lib/leads";
+import { SOURCES, formatPhone, serviceTypeLabel, sourceLabel } from "@/lib/leads";
+import { shownServiceTypes } from "@/config/business";
 import type { DuplicateMatch } from "@/lib/schemas/leads";
-import { stageLabel } from "@/lib/leads";
+import { } from "@/lib/leads";
+import { useCommercialMode, useStageLabels } from "@/components/leads/stage-labels";
 import type { LeadStage } from "@/lib/status";
 import { createLead, findDuplicates } from "@/app/actions/leads";
 import { Button } from "@/components/ui/button";
@@ -49,16 +51,17 @@ export function QuickAddLead() {
 }
 
 function QuickAddForm({ onDone }: { onDone: () => void }) {
+  const stageLabels = useStageLabels();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  // Residential work is hidden (src/config/business.ts), so everything entered here is commercial.
-  const serviceType = "commercial";
+  const commercialMode = useCommercialMode();
+  const [serviceType, setServiceType] = useState<string>("residential");
   const [source, setSource] = useState<string>("referral");
-  const [borough, setBorough] = useState<string>("none");
+  const [zip, setZip] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [dups, setDups] = useState<DuplicateMatch[]>([]);
@@ -79,7 +82,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
   }, [phone, email]);
 
   const sourceItems = SOURCES.map((s) => ({ value: s, label: sourceLabel[s] }));
-  const boroughItems = [{ value: "none", label: "Not sure" }, ...BOROUGHS.map((b) => ({ value: b, label: boroughLabel(b) }))];
+  const typeItems = shownServiceTypes(commercialMode).map((t) => ({ value: t, label: serviceTypeLabel[t] }));
   const blocked = dups.length > 0 && !ack;
 
   function submit(e: React.FormEvent) {
@@ -88,7 +91,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
     start(async () => {
       const res = await createLead({
         firstName, lastName, phone, email, serviceType, source,
-        borough: borough === "none" ? "" : borough,
+        zip,
         notes,
         allowDuplicate: ack,
       });
@@ -138,7 +141,7 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
                 </span>
                 {d.openLeadId ? (
                   <a href={`/leads?lead=${d.openLeadId}`} className="text-brand-text underline underline-offset-2" onClick={onDone}>
-                    Open lead ({stageLabel[(d.openLeadStage ?? "new") as LeadStage]})
+                    Open lead ({stageLabels[(d.openLeadStage ?? "new") as LeadStage]})
                   </a>
                 ) : null}
               </li>
@@ -162,12 +165,18 @@ function QuickAddForm({ onDone }: { onDone: () => void }) {
           </Select>
         </div>
       </div>
-      <div className="space-y-1.5">
-        <Label>Borough</Label>
-        <Select items={boroughItems} value={borough} onValueChange={(v) => v && setBorough(v)}>
-          <SelectTrigger className="h-11 w-full md:h-9"><SelectValue /></SelectTrigger>
-          <SelectContent>{boroughItems.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
-        </Select>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label>Kind of cleaning</Label>
+          <Select items={typeItems} value={serviceType} onValueChange={(v) => v && setServiceType(v)}>
+            <SelectTrigger className="h-11 w-full md:h-9" aria-label="Kind of cleaning" data-testid="qa-type"><SelectValue /></SelectTrigger>
+            <SelectContent>{typeItems.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="qa-zip">Zip code</Label>
+          <Input id="qa-zip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))} className="h-11 md:h-9" placeholder="Optional" />
+        </div>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="qa-notes">Notes</Label>

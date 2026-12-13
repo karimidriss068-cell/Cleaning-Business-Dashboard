@@ -10,6 +10,7 @@ begin
   insert into public.subcontractors (display_name, pay_rate_bps, status) values ('Ana', 4000, 'active') returning id into a1;
   insert into public.profiles (user_id, role, full_name, subcontractor_id) values (staff, 'staff', 'S', null), (cleaner, 'subcontractor', 'Ana', a1);
 
+  update public.business_profile set commercial_enabled = true;
   perform set_config('request.jwt.claims', json_build_object('sub', staff, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
 

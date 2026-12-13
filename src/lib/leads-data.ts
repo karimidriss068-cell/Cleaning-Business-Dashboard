@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { LeadStage } from "@/lib/status";
 import type { ServiceType } from "@/lib/leads";
-import { SHOWN_SERVICE_TYPES } from "@/config/business";
+import { shownServiceTypes } from "@/config/business";
 
 export type LeadRow = {
   id: string;
@@ -53,9 +53,9 @@ const SELECT =
   "contact:contacts(first_name, last_name, phone, email, borough, address_line1, zip, sms_consent), quotes(id, quote_number, status, created_at), bids(id, bid_number, status, current_version, created_at, bid_versions(version, price_cents), project:projects(id))";
 
 /** Every opportunity for the pipeline (closed ones only from the last 60 days), newest activity first. Only the service types the business sells now are shown. */
-export async function loadLeads(supabase: SupabaseClient<Database>, since: string): Promise<{ leads: LeadRow[]; team: TeamMember[] }> {
+export async function loadLeads(supabase: SupabaseClient<Database>, since: string, commercialEnabled: boolean): Promise<{ leads: LeadRow[]; team: TeamMember[] }> {
   const [leadsRes, teamRes, optOutRes] = await Promise.all([
-    supabase.from("leads").select(SELECT).in("service_type", [...SHOWN_SERVICE_TYPES]).or(`stage.in.(new,site_visit,quoted,follow_up),closed_at.gte.${since}`).order("stage_changed_at", { ascending: false }).limit(500),
+    supabase.from("leads").select(SELECT).in("service_type", [...shownServiceTypes(commercialEnabled)]).or(`stage.in.(new,site_visit,quoted,follow_up),closed_at.gte.${since}`).order("stage_changed_at", { ascending: false }).limit(500),
     supabase.from("profiles").select("user_id, full_name, role").in("role", ["owner", "admin", "staff"]).order("full_name"),
     supabase.from("opt_outs").select("value").eq("channel", "sms"),
   ]);

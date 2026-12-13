@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { LEAD_STAGES, stageLabel } from "@/lib/leads";
+import { visibleStages } from "@/lib/leads";
+import { useCommercialMode, useStageLabels } from "@/components/leads/stage-labels";
 import type { LeadStage } from "@/lib/status";
 import type { LeadRow } from "@/lib/leads-data";
 import { Button } from "@/components/ui/button";
@@ -14,14 +15,17 @@ export type MoveState = { lead: LeadRow; stage: LeadStage } | null;
 
 /** Move lead: pick the stage; Lost asks why. The keyboard and phone path for what dragging does. */
 export function MoveSheet({ state, onClose, onSubmit }: { state: MoveState; onClose: () => void; onSubmit: (lead: LeadRow, stage: LeadStage, lostReason?: string) => void }) {
+  const stageLabels = useStageLabels();
   return (
-    <Drawer open={state !== null} onOpenChange={(o) => !o && onClose()} title="Move lead" description={state ? `${state.lead.name} · now ${stageLabel[state.lead.stage]}` : undefined}>
+    <Drawer open={state !== null} onOpenChange={(o) => !o && onClose()} title="Move lead" description={state ? `${state.lead.name} · now ${stageLabels[state.lead.stage]}` : undefined}>
       {state && <MoveForm key={`${state.lead.id}:${state.stage}`} state={state} onClose={onClose} onSubmit={onSubmit} />}
     </Drawer>
   );
 }
 
 function MoveForm({ state, onClose, onSubmit }: { state: NonNullable<MoveState>; onClose: () => void; onSubmit: (lead: LeadRow, stage: LeadStage, lostReason?: string) => void }) {
+  const commercialMode = useCommercialMode();
+  const stageLabels = useStageLabels();
   const { lead } = state;
   const [stage, setStage] = useState<LeadStage>(state.stage);
   const [reason, setReason] = useState(lead.lostReason ?? "");
@@ -36,7 +40,7 @@ function MoveForm({ state, onClose, onSubmit }: { state: NonNullable<MoveState>;
       }}
     >
       <div role="radiogroup" aria-label="Stage" className="grid gap-2">
-        {LEAD_STAGES.map((s) => (
+        {visibleStages(commercialMode, new Set([state.lead.stage])).map((s) => (
           <button
             key={s}
             type="button"
@@ -48,7 +52,7 @@ function MoveForm({ state, onClose, onSubmit }: { state: NonNullable<MoveState>;
               stage === s ? "border-brand bg-highlight text-ink" : "glass-field border-hairline text-ink",
             )}
           >
-            <span>{stageLabel[s]}</span>
+            <span>{stageLabels[s]}</span>
             {s === lead.stage && <span className="text-[12px] text-ink-muted">current</span>}
           </button>
         ))}

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BOROUGHS, SERVICE_TYPES, SOURCES, normalizeEmail, normalizeUsPhone } from "@/lib/leads";
-import { SHOWN_SERVICE_TYPES } from "@/config/business";
+import { ALL_SERVICE_TYPES } from "@/config/business";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const optionalText = (max: number) => z.preprocess(blank, z.string().trim().max(max).optional());
@@ -21,7 +21,7 @@ export const createLeadSchema = z
     lastName: optionalText(80),
     phone: phoneField,
     email: emailField,
-    serviceType: z.enum(SHOWN_SERVICE_TYPES),
+    serviceType: z.enum(ALL_SERVICE_TYPES),
     source: z.enum(SOURCES),
     borough: z.preprocess(blank, z.enum(BOROUGHS).optional()),
     addressLine1: optionalText(160),

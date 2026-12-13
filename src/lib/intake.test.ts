@@ -25,8 +25,8 @@ describe("intakeSchema", () => {
     expect(intakeSchema.safeParse({ ...valid, email: "nope" }).success).toBe(false);
     expect(intakeSchema.safeParse({ ...valid, borough: "mars" }).success).toBe(false);
     expect(intakeSchema.safeParse({ ...valid, serviceType: "window_washing" }).success).toBe(false);
-    // Residential work is hidden in the app, so the public form refuses it too.
-    expect(intakeSchema.safeParse({ ...valid, serviceType: "residential" }).success).toBe(false);
+    // Home cleaning is what the public form is for; commercial is allowed by the schema and decided by the switch on the server.
+    expect(intakeSchema.safeParse({ ...valid, serviceType: "residential" }).success).toBe(true);
   });
   it("refuses a link as a name and a blank name", () => {
     expect(intakeSchema.safeParse({ ...valid, name: "visit http://spam.example" }).success).toBe(false);

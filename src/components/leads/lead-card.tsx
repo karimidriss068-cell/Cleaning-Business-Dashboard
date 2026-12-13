@@ -3,7 +3,8 @@
 import { useDraggable } from "@dnd-kit/core";
 import { ArrowRightLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { followUpStatus, stageLabel } from "@/lib/leads";
+import { followUpStatus } from "@/lib/leads";
+import { useStageLabels } from "@/components/leads/stage-labels";
 import { bidDueState, winProbabilityBps } from "@/lib/pipeline";
 import { formatCalendarDate, formatCents } from "@/lib/format";
 import type { LeadStage } from "@/lib/status";
@@ -53,6 +54,7 @@ export function LeadCard({
   onOpen: (lead: LeadRow) => void;
   onMove: (lead: LeadRow) => void;
 }) {
+  const stageLabels = useStageLabels();
   const { attributes, listeners, setNodeRef } = useDraggable({ id: lead.id, data: { leadId: lead.id, stage: lead.stage }, disabled: !draggable });
   const closed = lead.stage === "won" || lead.stage === "lost";
   return (
@@ -63,7 +65,7 @@ export function LeadCard({
       tabIndex={undefined}
       aria-roledescription={undefined}
       data-lead-card={lead.id}
-      aria-label={`${lead.name}, ${stageLabel[lead.stage]}`}
+      aria-label={`${lead.name}, ${stageLabels[lead.stage]}`}
       className={cn(
         "kc-settle relative rounded-md border glass-flat p-3 transition-[border-color,opacity] duration-base ease-standard hover:border-brand/35",
         draggable && "cursor-grab touch-none active:cursor-grabbing",
