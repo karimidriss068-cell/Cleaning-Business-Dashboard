@@ -17,7 +17,9 @@ const dollars = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (c
 /** Sales tax, due dates and the 1099 threshold. Owner/admin edit; everyone on the team can see them. */
 export function FinanceSettingsForm({ settings, canEdit }: { settings: FinanceSettings; canEdit: boolean }) {
   const { run, pending } = useFinanceAction();
-  const [taxRate, setTaxRate] = useState(ppmToPercent(settings.taxRatePpm));
+  // Tax is on only when a rate above zero is set; the switch makes that explicit and nothing assumes a rate.
+  const [taxOn, setTaxOn] = useState(settings.taxRatePpm > 0);
+  const [taxRate, setTaxRate] = useState(settings.taxRatePpm > 0 ? ppmToPercent(settings.taxRatePpm) : "");
   const [taxable, setTaxable] = useState(settings.defaultLineTaxable);
   const [dueDays, setDueDays] = useState(String(settings.invoiceDueDays));
   const [threshold, setThreshold] = useState(dollars(settings.thresholdCents));
@@ -28,9 +30,10 @@ export function FinanceSettingsForm({ settings, canEdit }: { settings: FinanceSe
     e.preventDefault();
     const cents = parseDollarsToCents(threshold);
     if (cents === null) return setErrors({ thresholdCents: "Enter dollars, like 2000" });
-    const input = { taxRate, defaultLineTaxable: taxable, invoiceDueDays: Number(dueDays), thresholdCents: cents, warnPercent: Number(warn) };
+    const input = { taxRate: taxOn ? taxRate : "0", defaultLineTaxable: taxOn && taxable, invoiceDueDays: Number(dueDays), thresholdCents: cents, warnPercent: Number(warn) };
     const parsed = settingsFormSchema.safeParse(input);
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
+    if (taxOn && parsed.data.taxRate === 0) return setErrors({ taxRate: "Enter the rate to charge, or switch sales tax off" });
     setErrors({});
     run(() => updateFinanceSettings(input), "Settings saved");
   }
@@ -38,23 +41,32 @@ export function FinanceSettingsForm({ settings, canEdit }: { settings: FinanceSe
   return (
     <form onSubmit={submit} className="space-y-5" noValidate aria-label="Invoicing and payout settings">
       <div className="grid gap-5 md:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="set-tax">Sales tax rate (%)</Label>
-          <Input id="set-tax" inputMode="decimal" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.taxRate)} className="h-11 md:h-9" />
-          {errors.taxRate ? <p role="alert" className="text-[12px] text-danger">{errors.taxRate}</p> : <p className="text-[12px] text-ink-muted">0 turns tax off. Confirm the rate with your accountant. It is taken when an invoice is created.</p>}
+        <div className="flex items-start gap-2.5 md:col-span-2">
+          <Checkbox id="set-tax-on" checked={taxOn} onCheckedChange={(v) => setTaxOn(v === true)} disabled={!canEdit} className="mt-0.5" data-testid="set-tax-on" />
+          <div>
+            <Label htmlFor="set-tax-on" className="font-medium">Charge sales tax</Label>
+            <p className="text-[12px] text-ink-muted">Off by default. Turn it on once you know the rate for where you work, and confirm it with your accountant.</p>
+          </div>
         </div>
+        {taxOn && (
+          <div className="space-y-1.5">
+            <Label htmlFor="set-tax">Sales tax rate (%)</Label>
+            <Input id="set-tax" inputMode="decimal" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.taxRate)} className="h-11 md:h-9" />
+            {errors.taxRate ? <p role="alert" className="text-[12px] text-danger">{errors.taxRate}</p> : <p className="text-[12px] text-ink-muted">It is taken when an invoice is created.</p>}
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="set-due">Days until an invoice is due</Label>
           <Input id="set-due" inputMode="numeric" value={dueDays} onChange={(e) => setDueDays(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.invoiceDueDays)} className="h-11 md:h-9" />
           {errors.invoiceDueDays && <p role="alert" className="text-[12px] text-danger">{errors.invoiceDueDays}</p>}
         </div>
-        <div className="flex items-start gap-2.5 md:col-span-2">
+        {taxOn && <div className="flex items-start gap-2.5 md:col-span-2">
           <Checkbox id="set-taxable" checked={taxable} onCheckedChange={(v) => setTaxable(v === true)} disabled={!canEdit} className="mt-0.5" />
           <div>
             <Label htmlFor="set-taxable" className="font-medium">Tax new invoice lines by default</Label>
-            <p className="text-[12px] text-ink-muted">Off by default. Each line can still be switched on or off on the invoice.</p>
+            <p className="text-[12px] text-ink-muted">Each line can still be switched on or off on the invoice.</p>
           </div>
-        </div>
+        </div>}
         <div className="space-y-1.5">
           <Label htmlFor="set-threshold">1099 reporting threshold ($ per subcontractor per year)</Label>
           <Input id="set-threshold" inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.thresholdCents)} className="h-11 md:h-9" />

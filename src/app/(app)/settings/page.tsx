@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { allFontClasses } from "@/lib/theme/fonts";
 import { PageHeader } from "@/components/shell/page-header";
 import { loadSettings } from "@/lib/finance-data";
+import { ServiceAreaForm } from "@/components/settings/service-area-form";
 import { FinanceSettingsForm } from "@/components/settings/finance-settings-form";
 import { AppearancePicker } from "@/components/settings/appearance-picker";
 
@@ -23,6 +24,7 @@ export default async function SettingsPage() {
   const isOwner = profile?.role === "owner";
   const canEditFinance = profile?.role === "owner" || profile?.role === "admin";
   const finance = isOffice ? await loadSettings(supabase) : null;
+  const { data: profileRow } = isOffice ? await supabase.from("business_profile").select("service_zips, service_cities").maybeSingle() : { data: null };
 
   return (
     // The previews show every direction's typefaces, so this page (only)
@@ -83,6 +85,14 @@ export default async function SettingsPage() {
           </span>
           <ArrowRight className="size-4 shrink-0 text-ink-muted" aria-hidden />
         </Link>
+      )}
+      {profileRow && (
+        <>
+          <PageHeader eyebrow="Business" title="Service area" description="Where MAKI Clean works." className="pt-2" />
+          <section aria-label="Service area" className="kc-enter rounded-lg border glass-card p-5 md:p-6" style={{ "--i": 2 } as React.CSSProperties}>
+            <ServiceAreaForm area={{ zips: profileRow.service_zips, cities: profileRow.service_cities }} canEdit={canEditFinance} />
+          </section>
+        </>
       )}
       {finance && (
         <>

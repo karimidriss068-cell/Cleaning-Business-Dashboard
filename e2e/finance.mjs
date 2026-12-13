@@ -73,6 +73,7 @@ function runSql(sql) {
 }
 
 let settingsBefore = null;
+let areaBefore = null;
 const uploadedPaths = [];
 /** Removes everything this test made. Safe to run before (leftovers from an aborted run) and after. */
 async function cleanup(sinceIn) {
@@ -109,10 +110,13 @@ alter table public.payout_items enable trigger payout_items_guard;
 commit;`);
   if (uploadedPaths.length) await db.storage.from("subcontractor-documents").remove(uploadedPaths);
   if (settingsBefore) await db.from("business_settings").update(settingsBefore).eq("id", true);
+  if (areaBefore) await db.from("business_profile").update(areaBefore).eq("id", true);
 }
 await cleanup(null); // leftovers of an aborted run, found by the marker on its visit
 const { data: sb } = await db.from("business_settings").select("tax_rate_ppm, default_line_taxable, invoice_due_days, form_1099_threshold_cents, form_1099_warn_bps").single();
 settingsBefore = sb;
+const { data: ab } = await db.from("business_profile").select("service_zips, service_cities").single();
+areaBefore = ab;
 
 // ---- the visit we invoice: completed this week, assigned to a demo cleaner with percent or flat pay
 const { data: ref } = await db.from("jobs").select("contact_id, property_id, service_id").not("contact_id", "is", null).eq("status", "completed").gte("id", SEED_LO).lt("id", SEED_HI).limit(1).single();
@@ -159,6 +163,30 @@ try {
 
   // -- settings: turn sales tax on (8.875%) and tax new lines by default
   await page.goto(`${base}/settings`, { waitUntil: "networkidle" });
+  // -- service area: entered by the owner, validated, and restored at the end
+  await page.fill("#sa-zips", "1000, 10001");
+  await page.click('[data-testid="save-service-area"]');
+  check("a short zip code is rejected inline", /5-digit/.test(await page.getByTestId("service-area-error").innerText()));
+  await page.fill("#sa-zips", "90210, 10001 10001");
+  await page.fill("#sa-cities", "Testville\ntestville\nSampletown");
+  await page.click('[data-testid="save-service-area"]');
+  await page.getByText("Service area saved").first().waitFor({ timeout: 10000 });
+  const { data: area } = await db.from("business_profile").select("service_zips, service_cities").single();
+  check("the service area is saved without duplicates", JSON.stringify(area.service_zips) === JSON.stringify(["10001", "90210"]) && JSON.stringify(area.service_cities) === JSON.stringify(["Sampletown", "Testville"]), JSON.stringify(area));
+
+  // -- sales tax: the switch turns it off and clears the rate; turning it on needs a rate
+  const taxSwitch = page.getByTestId("set-tax-on");
+  if ((await taxSwitch.getAttribute("aria-checked")) === "true") {
+    await taxSwitch.click();
+    await page.click('[data-testid="save-finance-settings"]');
+    await page.getByText("Settings saved").first().waitFor({ timeout: 10000 });
+    const { data: off } = await db.from("business_settings").select("tax_rate_ppm, default_line_taxable").single();
+    check("switching sales tax off saves no rate", off.tax_rate_ppm === 0 && off.default_line_taxable === false, JSON.stringify(off));
+  }
+  await taxSwitch.click();
+  await page.click('[data-testid="save-finance-settings"]');
+  check("turning sales tax on without a rate is refused inline", /Enter the rate/.test(await page.locator("#set-tax").locator("xpath=..").innerText()));
+  if ((await taxSwitch.getAttribute("aria-checked")) !== "true") await taxSwitch.click();
   await page.fill("#set-tax", "8.875");
   const taxable = page.getByRole("checkbox", { name: /Tax new invoice lines/ });
   if ((await taxable.getAttribute("aria-checked")) !== "true") await taxable.click();
@@ -351,6 +379,9 @@ try {
   const sp = await signIn(sctx, STAFF_EMAIL, STAFF_PASSWORD, /command-center/);
   await sp.goto(`${base}/invoices`, { waitUntil: "networkidle" });
   check("staff can read the invoice list", (await sp.getByTestId("invoice-row").count()) > 0);
+  await sp.goto(`${base}/settings`, { waitUntil: "networkidle" });
+  check("staff can see the service area but not change it", (await sp.locator("#sa-zips").count()) === 1 && (await sp.locator("#sa-zips").isDisabled()) && (await sp.getByTestId("save-service-area").count()) === 0);
+  await sp.goto(`${base}/invoices`, { waitUntil: "networkidle" });
   check("staff see no Create invoice buttons", (await sp.getByRole("button", { name: /Create invoice/ }).count()) === 0);
   await sp.goto(`${base}/invoices/${invoiceId}`, { waitUntil: "networkidle" });
   check("staff see the invoice but can't record payments or void", (await sp.getByTestId("record-payment").count()) === 0 && (await sp.getByRole("button", { name: "Void" }).count()) === 0 && (await sp.getByTestId("invoice-sheet").count()) === 1);
