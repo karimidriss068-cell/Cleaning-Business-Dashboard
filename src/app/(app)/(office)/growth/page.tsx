@@ -105,7 +105,7 @@ export default async function GrowthPage() {
         <PageHeader
           eyebrow="Business"
           title="Growth"
-          description={`${money(goal.monthlyGoalCents)} a month in commercial project revenue by ${longDate(goal.deadline)}.`}
+          description={`${money(goal.monthlyGoalCents)} a month by ${longDate(goal.deadline)}.${commercialOn ? ` Residential ${money(goal.residentialTargetCents)}, commercial ${money(goal.commercialTargetCents)}.` : ""}`}
           actions={
             <div className="flex items-center gap-2">
               {snapshot.includesDemo ? <DemoDataPill /> : null}
@@ -124,7 +124,7 @@ export default async function GrowthPage() {
         title="Pace"
         info={`Month ${snapshot.tiers.planMonth === 0 ? "1 hasn't started" : `${snapshot.tiers.planMonth} of 12`} of the north star. Goal, tiers, forecast and monthly milestones.`}
         tabs={[
-          { key: "goal", label: "This month", content: <div className="space-y-4"><GrowthCard snapshot={snapshot} commercial={commercialGoal} index={1} /><ReplayDeck /></div> },
+          { key: "goal", label: "This month", content: <div className="space-y-4"><GrowthCard snapshot={snapshot} commercial={commercialOn ? commercialGoal : null} index={1} /><ReplayDeck /></div> },
           { key: "milestones", label: "Milestones", content: <div className="space-y-3">
         <div className="grid gap-4 lg:grid-cols-5">
           <GlassPanel as="div" className="p-5 lg:col-span-2">

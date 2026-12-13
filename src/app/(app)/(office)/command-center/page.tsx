@@ -15,6 +15,7 @@ import { loadAiSummary } from "@/lib/ai/usage-data";
 import { AiBudgetBanner } from "@/components/ai/budget-banner";
 import { CashForecastBanner } from "@/components/growth/cash-forecast-banner";
 import { loadCommercialMetrics } from "@/lib/metrics-data";
+import { isCommercialEnabled } from "@/lib/business-profile";
 import { ComplianceAlertsCard } from "@/components/compliance/compliance-alerts-card";
 import { complianceAlerts } from "@/lib/compliance";
 import { loadExpiringDocs } from "@/lib/compliance-data";
@@ -135,7 +136,8 @@ export default async function CommandCenterPage() {
   const failed = [jobsRes, lastMonthRes, leadsRes, openLeadsRes, waitingRes, invoicesRes, goalsRes, contractsRes, coiRes, followUpsRes].find((r) => r.error);
   if (failed?.error) throw new Error(`Command Center query failed: ${failed.error.message}`);
 
-  const commercialGoal = await loadCommercialGoal(supabase);
+  const commercialOn = await isCommercialEnabled();
+  const commercialGoal = commercialOn ? await loadCommercialGoal(supabase) : null;
   const complianceDue = profile.role === "owner" || profile.role === "admin" ? await loadExpiringDocs(supabase).then((d) => complianceAlerts(d, today)).catch(() => []) : [];
   const replay = await loadReplay(supabase, today, growth.goal.milestones);
   const cashForecast = profile.role === "owner" || profile.role === "admin" ? await loadCommercialMetrics(supabase, growth.cash?.onHandCents ?? null).then((m) => m.forecast).catch(() => null) : null;

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { saveCashSettings, saveCommercialGoal, saveGrowthAssumptions, saveGrowthPlan } from "@/app/actions/growth";
 import { formatCents, parseDollarsToCents } from "@/lib/format";
-import { addMonths, bpsToPercent, monthStartOf, percentToBps } from "@/lib/growth";
+import { addMonths, bpsToPercent, monthStartOf, percentToBps, planNeeds } from "@/lib/growth";
 import { assumptionsSchema, cashSchema, planSchema, type GrowthSettings } from "@/lib/schemas/growth";
 import { goalAssumptionsSchema, type GoalAssumptionsInput } from "@/lib/schemas/commercial-goals";
 import { Button } from "@/components/ui/button";
@@ -30,29 +30,31 @@ function ReadOnlyNote({ canEdit }: { canEdit: boolean }) {
 
 const dollarsOrNull = (v: string) => parseDollarsToCents(v.trim() === "" ? "" : v);
 
-/** Start date, the monthly revenue goal (commercial projects) and the six monthly milestones. */
-export function PlanForm({ settings, milestones, canEdit }: { settings: GrowthSettings; milestones: number[]; canEdit: boolean }) {
+/** Start date, the monthly revenue goal and the six monthly milestones. One goal figure while commercial bidding is off; residential and commercial targets once it is on. */
+export function PlanForm({ settings, milestones, canEdit, commercialOn }: { settings: GrowthSettings; milestones: number[]; canEdit: boolean; commercialOn: boolean }) {
   const { run, pending } = useFinanceAction();
   const [startDate, setStartDate] = useState(settings.startDate);
-  // Commercial work only: the whole goal is one figure (the old residential share was folded into it).
-  const [commercial, setCommercial] = useState(dollarInput(settings.residentialTargetCents + settings.commercialTargetCents));
+  const [residential, setResidential] = useState(dollarInput(commercialOn ? settings.residentialTargetCents : settings.residentialTargetCents + settings.commercialTargetCents));
+  const [commercial, setCommercial] = useState(dollarInput(commercialOn ? settings.commercialTargetCents : 0));
   const [ms, setMs] = useState(() => Array.from({ length: 6 }, (_, i) => dollarInput(milestones[i] ?? 0)));
   const [errors, setErrors] = useState<Errors>({});
 
-  const goal = dollarsOrNull(commercial) ?? 0;
+  const goal = (dollarsOrNull(residential) ?? 0) + (commercialOn ? (dollarsOrNull(commercial) ?? 0) : 0);
   const firstMonth = monthStartOf(/^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : settings.startDate);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const found: Errors = {};
-    const com = dollarsOrNull(commercial);
-    if (com === null) found.commercialCents = "Enter dollars, like 10000";
+    const res = dollarsOrNull(residential);
+    const com = commercialOn ? dollarsOrNull(commercial) : 0;
+    if (res === null) found.residentialCents = "Enter dollars, like 10000";
+    if (com === null) found.commercialCents = "Enter dollars, like 3600";
     const cents = ms.map((m) => dollarsOrNull(m));
     cents.forEach((c, i) => {
       if (c === null) found[`m${i}`] = "Enter dollars";
     });
     if (Object.keys(found).length > 0) return setErrors(found);
-    const input = { startDate, residentialCents: 0, commercialCents: com ?? 0, milestonesCents: cents.map((c) => c ?? 0) };
+    const input = { startDate, residentialCents: res ?? 0, commercialCents: com ?? 0, milestonesCents: cents.map((c) => c ?? 0) };
     const parsed = planSchema.safeParse(input);
     if (!parsed.success) {
       const f = fieldErrors(parsed.error);
@@ -64,13 +66,18 @@ export function PlanForm({ settings, milestones, canEdit }: { settings: GrowthSe
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate aria-label="Growth goal and milestones">
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-3">
         <Field id="plan-start" label="Start date" error={errors.startDate} hint="Month 1 is the New York month this date falls in.">
           <Input id="plan-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={!canEdit} className="h-11 md:h-9" />
         </Field>
-        <Field id="plan-com" label="Monthly revenue goal ($ a month)" error={errors.commercialCents}>
-          <Input id="plan-com" inputMode="decimal" value={commercial} onChange={(e) => setCommercial(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.commercialCents)} className="h-11 md:h-9" />
+        <Field id="plan-res" label={commercialOn ? "Residential recurring target ($ a month)" : "Monthly revenue goal ($ a month)"} error={errors.residentialCents}>
+          <Input id="plan-res" inputMode="decimal" value={residential} onChange={(e) => setResidential(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.residentialCents)} className="h-11 md:h-9" />
         </Field>
+        {commercialOn && (
+          <Field id="plan-com" label="Commercial target ($ a month)" error={errors.commercialCents}>
+            <Input id="plan-com" inputMode="decimal" value={commercial} onChange={(e) => setCommercial(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.commercialCents)} className="h-11 md:h-9" />
+          </Field>
+        )}
       </div>
       <p className="text-[13px] text-ink-muted tabular">
         Monthly goal: <span className="font-medium text-ink">{formatCents(goal, { hideZeroCents: true })}</span>, reached by {monthLabel(monthStartOf(addMonths(firstMonth, 5)))} or sooner.
@@ -102,6 +109,9 @@ export function PlanForm({ settings, milestones, canEdit }: { settings: GrowthSe
 /** The numbers the plan is built on, with a live read-out of the accounts and leads they imply. */
 export function AssumptionsForm({ settings, canEdit }: { settings: GrowthSettings; canEdit: boolean }) {
   const { run, pending } = useFinanceAction();
+  const [price, setPrice] = useState(dollarInput(settings.resVisitPriceCents));
+  const [visits, setVisits] = useState(String(settings.resVisitsPerMonth));
+  const [account, setAccount] = useState(dollarInput(settings.commAccountValueCents));
   const [close, setClose] = useState(bpsToPercent(settings.closeRateBps));
   const [cac, setCac] = useState(dollarInput(settings.cacCents));
   const [margin, setMargin] = useState(bpsToPercent(settings.marginBps));
@@ -110,23 +120,42 @@ export function AssumptionsForm({ settings, canEdit }: { settings: GrowthSetting
   const [perCleaner, setPerCleaner] = useState(String(settings.cleansPerCleanerPerWeek));
   const [errors, setErrors] = useState<Errors>({});
 
+  // The read-out follows what is typed; a field that isn't valid yet keeps its saved value.
+  const needs = useMemo(() => {
+    const p = dollarsOrNull(price);
+    const a = dollarsOrNull(account);
+    const c = percentToBps(close);
+    const v = Number(visits);
+    return planNeeds({
+      ...settings,
+      resVisitPriceCents: p !== null && p > 0 ? p : settings.resVisitPriceCents,
+      resVisitsPerMonth: Number.isInteger(v) && v >= 1 && v <= 31 ? v : settings.resVisitsPerMonth,
+      commAccountValueCents: a !== null && a > 0 ? a : settings.commAccountValueCents,
+      closeRateBps: c ?? settings.closeRateBps,
+      cacCents: dollarsOrNull(cac) ?? settings.cacCents,
+    });
+  }, [settings, price, visits, account, close, cac]);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const found: Errors = {};
+    const p = dollarsOrNull(price);
+    const a = dollarsOrNull(account);
     const c = dollarsOrNull(cac);
     const b = dollarsOrNull(budget);
     const closeBps = percentToBps(close);
     const marginBps = percentToBps(margin);
+    if (p === null) found.visitPriceCents = "Enter dollars, like 180";
+    if (a === null) found.accountValueCents = "Enter dollars, like 600";
     if (c === null) found.cacCents = "Enter dollars, like 250";
     if (b === null) found.adBudgetCents = "Enter dollars, like 1000";
     if (closeBps === null) found.closeRateBps = "Enter a percent from 0.01 to 100";
     if (marginBps === null) found.marginBps = "Enter a percent from 0.01 to 100";
     if (Object.keys(found).length > 0) return setErrors(found);
     const input = {
-      // Residential price and visits and the old account value are no longer edited here; they keep their saved values.
-      visitPriceCents: settings.resVisitPriceCents,
-      visitsPerMonth: settings.resVisitsPerMonth,
-      accountValueCents: settings.commAccountValueCents,
+      visitPriceCents: p ?? 0,
+      visitsPerMonth: Number(visits),
+      accountValueCents: a ?? 0,
       closeRateBps: closeBps ?? 0,
       cacCents: c ?? 0,
       marginBps: marginBps ?? 0,
@@ -147,6 +176,9 @@ export function AssumptionsForm({ settings, canEdit }: { settings: GrowthSetting
   return (
     <form onSubmit={submit} className="space-y-5" noValidate aria-label="Growth assumptions">
       <div className="grid gap-5 md:grid-cols-3">
+        <Field id="as-price" label="Residential visit price ($)" error={errors.visitPriceCents}>{input("as-price", price, setPrice, "visitPriceCents")}</Field>
+        <Field id="as-visits" label="Visits per month per client" error={errors.visitsPerMonth}>{input("as-visits", visits, setVisits, "visitsPerMonth", "numeric")}</Field>
+        <Field id="as-account" label="Commercial account value ($ a month)" error={errors.accountValueCents}>{input("as-account", account, setAccount, "accountValueCents")}</Field>
         <Field id="as-close" label="Lead to booked close rate (%)" error={errors.closeRateBps}>{input("as-close", close, setClose, "closeRateBps")}</Field>
         <Field id="as-cac" label="Cost to win a client ($)" error={errors.cacCents} hint="Used until there are 3 booked clients from ads in the last 30 days.">{input("as-cac", cac, setCac, "cacCents")}</Field>
         <Field id="as-margin" label="Margin (%)" error={errors.marginBps}>{input("as-margin", margin, setMargin, "marginBps")}</Field>
@@ -154,6 +186,19 @@ export function AssumptionsForm({ settings, canEdit }: { settings: GrowthSetting
         <Field id="as-reply" label="Lead reply target (minutes)" error={errors.replyTargetMinutes}>{input("as-reply", reply, setReply, "replyTargetMinutes", "numeric")}</Field>
         <Field id="as-cleaner" label="Cleans per cleaner per week" error={errors.cleansPerCleaner} hint="Cleaners have no availability hours yet, so capacity is active cleaners times this.">{input("as-cleaner", perCleaner, setPerCleaner, "cleansPerCleaner", "numeric")}</Field>
       </div>
+      <dl className="grid gap-3 rounded-md border border-hairline p-4 sm:grid-cols-4" data-testid="needs-readout" aria-label="What these assumptions need">
+        {[
+          ["Residential clients needed", String(needs.residential)],
+          ["Commercial accounts needed", String(needs.commercial)],
+          ["Leads needed per week", String(needs.leadsPerWeek)],
+          ["Winning them costs", formatCents(needs.acquisitionBudgetCents, { hideZeroCents: true })],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">{k}</dt>
+            <dd className="font-heading text-xl font-medium text-ink tabular" data-testid={`needs-${k.split(" ")[0].toLowerCase()}-${k.split(" ")[1].toLowerCase()}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
       {canEdit ? <Button type="submit" disabled={pending} className="h-11 sm:h-9" data-testid="save-growth-assumptions">{pending ? "Saving…" : "Save assumptions"}</Button> : <ReadOnlyNote canEdit={canEdit} />}
     </form>
   );

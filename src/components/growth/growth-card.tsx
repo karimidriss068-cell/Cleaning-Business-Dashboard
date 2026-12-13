@@ -14,12 +14,13 @@ import { longDate, money } from "./format";
 
 /**
  * The Command Center's growth card: this month's revenue against the plan's
- * milestone, pace, and the wins and bids this month takes against the ones done. Staff see it too; the scale light only
+ * milestone, pace, clients won against clients needed per segment, and leads
+ * per week against what the plan needs. Staff see it too; the scale light only
  * shows for owner/admin because it depends on cash.
  */
-export function GrowthCard({ snapshot, commercial, index = 0 }: { snapshot: GrowthSnapshot; commercial: CommercialGoalInputs; index?: number }) {
-  const { pace, goal } = snapshot;
-  const need = monthNeeds(pace.milestoneCents, commercial.winsMonth, commercial.bidsSentMonth, commercial.settings);
+export function GrowthCard({ snapshot, commercial = null, index = 0 }: { snapshot: GrowthSnapshot; /** Wins and bids this month; given only while commercial bidding is on. */ commercial?: CommercialGoalInputs | null; index?: number }) {
+  const { pace, clients, leads, goal } = snapshot;
+  const need = commercial ? monthNeeds(pace.milestoneCents, commercial.winsMonth, commercial.bidsSentMonth, commercial.settings) : null;
   const before = pace.phase === "before";
   const livePace: LivePace = {
     before,
@@ -34,6 +35,7 @@ export function GrowthCard({ snapshot, commercial, index = 0 }: { snapshot: Grow
     startDate: goal.startDate,
     goalReached: pace.goalReached,
   };
+  const leadsShare = leads.perWeekNeeded > 0 ? leads.perWeekActual / leads.perWeekNeeded : 0;
   return (
     <GlassPanel as="section" aria-labelledby="growth" className="kc-enter p-5 md:p-6" style={{ "--i": index } as React.CSSProperties} data-testid="growth-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -54,25 +56,56 @@ export function GrowthCard({ snapshot, commercial, index = 0 }: { snapshot: Grow
         <RevenueColumn pace={livePace} />
 
         <div className="min-w-0 space-y-3" data-testid="growth-clients">
-          <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">Projects won this month</p>
-          <p className="font-heading text-[32px] leading-9 font-medium tracking-[-0.02em] text-ink tabular" data-testid="wins-needed">
-            <AnimatedNumber value={commercial.winsMonth} kind="count" />
-            <span className="text-base font-normal text-ink-muted"> of {need.winsNeeded} needed</span>
-          </p>
-          <Meter value={need.winsNeeded > 0 ? commercial.winsMonth / need.winsNeeded : 0} tone={need.winsToGo === 0 ? "success" : "info"} label="Projects won this month against what the milestone needs" />
-          <p className="text-[13px] text-ink-muted">{need.winsNeeded === 0 ? "No milestone this month." : `${need.winsToGo} to go at ${money(commercial.settings.avgProjectValueCents)} a project`}</p>
+          <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">Clients won vs needed</p>
+          {([
+            ["Residential recurring", clients.residential, clients.wonThisMonth.residential],
+          ] as const).map(([label, c, won]) => (
+            <div key={label} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="font-medium text-ink">{label}</span>
+                <span className="text-ink-muted tabular">
+                  <AnimatedNumber value={c.have} kind="count" /> of {c.need}
+                </span>
+              </div>
+              <Meter value={c.need > 0 ? c.have / c.need : 0} tone={c.have >= c.need ? "success" : "info"} label={`${label}: ${c.have} of ${c.need}`} />
+              <p className="text-[12px] text-ink-muted">{won} booked this month</p>
+            </div>
+          ))}
         </div>
 
         <div className="min-w-0 space-y-2" data-testid="growth-leads">
-          <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">Bids sent this month</p>
-          <p className="font-heading text-[32px] leading-9 font-medium tracking-[-0.02em] text-ink tabular" data-testid="bids-needed">
-            {commercial.bidsSentMonth}
-            <span className="text-base font-normal text-ink-muted"> of {need.bidsNeeded} needed</span>
+          <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">Leads per week</p>
+          <p className="font-heading text-[32px] leading-9 font-medium tracking-[-0.02em] text-ink tabular">
+            {leads.perWeekActual}
+            <span className="text-base font-normal text-ink-muted"> of {leads.perWeekNeeded} needed</span>
           </p>
-          <Meter value={need.bidsNeeded > 0 ? commercial.bidsSentMonth / need.bidsNeeded : 0} tone={need.bidsToGo === 0 ? "success" : "info"} label="Bids sent this month against what the milestone needs" />
-          <p className="text-[13px] text-ink-muted">At a {commercial.settings.winRateBps / 100}% win rate (a placeholder until bids close)</p>
+          <Meter value={leadsShare} tone={leadsShare >= 1 ? "success" : leadsShare >= 0.6 ? "info" : "warning"} label="Leads per week against the plan" />
+          <p className="text-[13px] text-ink-muted">Average of the last 4 weeks</p>
         </div>
       </div>
+
+      {commercial && need && (
+        <div className="mt-5 grid gap-6 border-t border-hairline pt-4 md:grid-cols-2" data-testid="growth-commercial">
+          <div className="min-w-0 space-y-2">
+            <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">Commercial projects won this month</p>
+            <p className="font-heading text-[28px] leading-8 font-medium tracking-[-0.02em] text-ink tabular" data-testid="wins-needed">
+              <AnimatedNumber value={commercial.winsMonth} kind="count" />
+              <span className="text-base font-normal text-ink-muted"> of {need.winsNeeded} needed</span>
+            </p>
+            <Meter value={need.winsNeeded > 0 ? commercial.winsMonth / need.winsNeeded : 0} tone={need.winsToGo === 0 ? "success" : "info"} label="Projects won this month against what the milestone needs" />
+            <p className="text-[13px] text-ink-muted">{need.winsNeeded === 0 ? "No milestone this month." : `${need.winsToGo} to go at ${money(commercial.settings.avgProjectValueCents)} a project`}</p>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">Bids sent this month</p>
+            <p className="font-heading text-[28px] leading-8 font-medium tracking-[-0.02em] text-ink tabular" data-testid="bids-needed">
+              {commercial.bidsSentMonth}
+              <span className="text-base font-normal text-ink-muted"> of {need.bidsNeeded} needed</span>
+            </p>
+            <Meter value={need.bidsNeeded > 0 ? commercial.bidsSentMonth / need.bidsNeeded : 0} tone={need.bidsToGo === 0 ? "success" : "info"} label="Bids sent this month against what the milestone needs" />
+            <p className="text-[13px] text-ink-muted">At a {commercial.settings.winRateBps / 100}% win rate (a placeholder until bids close)</p>
+          </div>
+        </div>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-hairline pt-4 text-[13px] text-ink-muted" data-testid="growth-card-tiers">
         <span>12-month north star, month {snapshot.tiers.planMonth === 0 ? "not started" : `${snapshot.tiers.planMonth} of 12`}:</span>

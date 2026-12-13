@@ -57,7 +57,7 @@ export default async function GrowthSettingsPage() {
       </Block>
       <Block id="plan" title="Plan and milestones" description="The goal, when it starts, and what each month should reach.">
         <GlassPanel as="div" className="p-5 md:p-6">
-          <PlanForm key={`${settings.startDate}-${milestoneRows.map((m) => m.targetCents).join("-")}`} settings={settings} milestones={milestoneRows.map((m) => m.targetCents)} canEdit={canEdit} />
+          <PlanForm key={`${settings.startDate}-${commercialOn}-${milestoneRows.map((m) => m.targetCents).join("-")}`} settings={settings} milestones={milestoneRows.map((m) => m.targetCents)} canEdit={canEdit} commercialOn={commercialOn} />
         </GlassPanel>
       </Block>
       {commercialOn && (
