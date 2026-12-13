@@ -59,12 +59,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       <PageHeader
         eyebrow="Sales"
         title="Pipeline"
-        description={`${open.length} open ${open.length === 1 ? "opportunity" : "opportunities"} · ${formatCents(totals.openValueCents, { hideZeroCents: true })} open, ${formatCents(totals.weightedCents, { hideZeroCents: true })} weighted · ${bidsDue} bid${bidsDue === 1 ? "" : "s"} due soon · ${overdue} follow-up${overdue === 1 ? "" : "s"} overdue`}
+        description={commercialOn
+          ? `${open.length} open ${open.length === 1 ? "opportunity" : "opportunities"} · ${formatCents(totals.openValueCents, { hideZeroCents: true })} open, ${formatCents(totals.weightedCents, { hideZeroCents: true })} weighted · ${bidsDue} bid${bidsDue === 1 ? "" : "s"} due soon · ${overdue} follow-up${overdue === 1 ? "" : "s"} overdue`
+          : `${open.length} open ${open.length === 1 ? "lead" : "leads"} · ${overdue} follow-up${overdue === 1 ? "" : "s"} overdue`}
         actions={<NewLeadButton />}
       />
       {leads.length === 0 ? (
         <div className="rounded-md border glass-card">
-          <EmptyState icon={KanbanSquare} title="No opportunities yet">Add one with New lead, or press Cmd+K and choose New lead.</EmptyState>
+          <EmptyState icon={KanbanSquare} title="No leads yet">Add one with New lead, or press Cmd+K and choose New lead.</EmptyState>
         </div>
       ) : (
         <LeadsClient key={dataKey} initialLeads={leads} team={team} today={today} now={now.toISOString()} openId={openId ?? null} canBid={commercialOn && (profile.role === "owner" || profile.role === "admin")} />
