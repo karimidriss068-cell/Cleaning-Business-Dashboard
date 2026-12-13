@@ -79,10 +79,10 @@ begin
   exception when sqlstate 'KC004' then r := r || 'INVOICE_WORK_DAY refused; '; end;
 
   -- costs tagged on the project
-  pay := public.record_project_cost(vp, 'supplies', 12000, current_date, 'Floor wax');
+  pay := public.record_project_cost(vp, 'supplies', 12000, (now() at time zone 'America/New_York')::date, 'Floor wax');
   select count(*) into n from public.expenses where id = pay and project_id = vp and amount_cents = 12000;
   r := r || case when n = 1 then 'PROJECT_COST ok; ' else 'PROJECT_COST ALLOWED(BAD); ' end;
-  begin perform public.record_project_cost(vp, 'supplies', 0, current_date, 'x'); r := r || 'ZERO_COST ALLOWED(BAD); ';
+  begin perform public.record_project_cost(vp, 'supplies', 0, (now() at time zone 'America/New_York')::date, 'x'); r := r || 'ZERO_COST ALLOWED(BAD); ';
   exception when sqlstate 'KC005' then r := r || 'ZERO_COST refused; '; end;
   perform public.delete_project_cost(pay);
   select count(*) into n from public.expenses where id = pay;
@@ -96,7 +96,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   perform public.send_invoice(inv2, (select updated_at from public.invoices where id = inv2));
-  perform public.record_manual_payment(inv2, 70000, 'cash', null, current_date, gen_random_uuid());
+  perform public.record_manual_payment(inv2, (select total_cents from public.invoices where id = inv2), 'cash', null, (now() at time zone 'America/New_York')::date, gen_random_uuid());
   reset role;
   select reason_code into row from private.payout_core(null) where assignment_id = asg;
   r := r || case when row.reason_code is null then 'PAYOUT_AFTER_FINAL_PAID ok; ' else 'PAYOUT_AFTER_FINAL_PAID ALLOWED(BAD) ' || coalesce(row.reason_code, 'null') || '; ' end;
@@ -121,7 +121,7 @@ begin
   select count(*) into n from public.projects;
   r := r || case when n = 0 then 'STAFF_READ ok; ' else 'STAFF_READ ALLOWED(BAD); ' end;
   begin perform public.create_project_invoice(vp, 'progress', 100); r := r || 'STAFF_INVOICE ALLOWED(BAD); '; exception when others then r := r || 'STAFF_INVOICE refused; '; end;
-  begin perform public.record_project_cost(vp, 'supplies', 100, current_date, 'x'); r := r || 'STAFF_COST ALLOWED(BAD); '; exception when others then r := r || 'STAFF_COST refused; '; end;
+  begin perform public.record_project_cost(vp, 'supplies', 100, (now() at time zone 'America/New_York')::date, 'x'); r := r || 'STAFF_COST ALLOWED(BAD); '; exception when others then r := r || 'STAFF_COST refused; '; end;
   perform set_config('request.jwt.claims', json_build_object('sub', cln, 'role', 'authenticated')::text, true);
   select count(*) into n from public.projects;
   r := r || case when n = 0 then 'CLEANER_READ ok; ' else 'CLEANER_READ ALLOWED(BAD); ' end;
