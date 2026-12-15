@@ -6,8 +6,8 @@ import { defaultDirection } from "@/config/brand";
 // The database default and the code default must name the same direction, or a new
 // member would see one look on the server render and another after their row loads.
 describe("default direction", () => {
-  it("is Glass Cyan", () => {
-    expect(defaultDirection).toBe("glass-cyan-dark");
+  it("is Crimson & Cream", () => {
+    expect(defaultDirection).toBe("crimson");
   });
 
   it("matches the database default on user_preferences.direction", () => {

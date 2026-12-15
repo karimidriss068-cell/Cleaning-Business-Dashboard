@@ -99,6 +99,12 @@
   --color-surface-raised: var(--kc-surface-raised);
   --color-highlight: var(--kc-highlight);
   --color-accent2: var(--kc-accent2);
+  /* Crimson & Cream's oxblood grounds and gold; other directions fall back to their sidebar and accent. */
+  --color-oxblood: var(--kc-oxblood, var(--kc-sidebar));
+  --color-lacquer: var(--kc-lacquer, var(--kc-sidebar-active-bg));
+  --color-on-oxblood: var(--kc-on-oxblood, var(--kc-sidebar-text));
+  --color-on-oxblood-muted: var(--kc-on-oxblood-muted, var(--kc-sidebar-text-muted));
+  --color-gold: var(--kc-gold, var(--kc-accent));
   /* Hairline: a translucent text-colored line that sits well on glass. */
   --color-hairline: color-mix(in oklab, var(--kc-text) 10%, transparent);
   --color-ink: var(--kc-text);
@@ -733,4 +739,9 @@
 @media (prefers-reduced-motion: reduce) {
   [data-direction^="glass-"] main .glass-card:hover,
   [data-direction^="glass-"] main .glass-flat:hover { transform: none; }
+}
+
+/* The sidebar's own focus ring: on Crimson & Cream's oxblood ground the page ring would vanish. */
+[data-sidebar] {
+  --ring: var(--kc-sidebar-focus, var(--kc-focus));
 }

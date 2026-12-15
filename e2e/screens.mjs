@@ -111,7 +111,7 @@ try {
 
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const prefs = [];
-  for (const direction of ["glass-cyan-dark", "glass-ice-light", "glass-titanium", "glass-midnight-violet", "glass-emerald", "vault", "titanium", "ocean", "midnight"]) for (const theme of ["dark", "light"]) prefs.push({ direction, theme });
+  for (const direction of ["crimson", "glass-cyan-dark", "glass-ice-light", "glass-titanium", "glass-midnight-violet", "glass-emerald", "vault", "titanium", "ocean", "midnight"]) for (const theme of ["dark", "light"]) if (!process.env.SCREENS_DIRECTIONS || process.env.SCREENS_DIRECTIONS.split(",").includes(direction)) prefs.push({ direction, theme });
 
   const visit = async (page, path, p, label, minNormal, tag) => {
     const res = await page.goto(`${base}${path}`, { waitUntil: "networkidle" });

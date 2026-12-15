@@ -1,4 +1,5 @@
 import {
+  auroraFor,
   defaultDirection,
   density,
   directionIds,
@@ -35,16 +36,16 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 
 function glassTokens(direction: DirectionId, theme: ThemeName): string[] {
   const p = directions[direction].palettes[theme];
-  const aurora = glassSpec.aurora[theme];
+  const aurora = auroraFor(direction, theme);
   const out = [
     `--glass-border:color-mix(in oklab,var(--kc-text) ${glassSpec.borderMix[theme] * 100}%,transparent)`,
     `--glass-highlight:${glassSpec.highlight[theme]}`,
     `--kc-glass-a-flat:${glassSpec.flatAlpha[theme]}`,
     `--kc-glass-brightness:${glassSpec.brightness[theme]}`,
     `--glass-sheen:rgb(255 255 255 / ${glassSpec.sheen[theme]})`,
-    `--kc-aurora-1:rgb(${rgb(p.accent)} / ${aurora.a1})`,
-    `--kc-aurora-2:rgb(${rgb(p.accent2)} / ${aurora.a2})`,
-    `--kc-aurora-3:rgb(${rgb(p.accent)} / ${aurora.a3})`,
+    `--kc-aurora-1:rgb(${rgb(p.accent)} / ${+aurora.a1.toFixed(4)})`,
+    `--kc-aurora-2:rgb(${rgb(p.accent2)} / ${+aurora.a2.toFixed(4)})`,
+    `--kc-aurora-3:rgb(${rgb(p.accent)} / ${+aurora.a3.toFixed(4)})`,
     `--glass-highlight-side:${glassSpec.highlightSide[theme]}`,
     `--glass-border-hover:color-mix(in oklab,var(--kc-text) ${glassSpec.borderHoverMix[theme] * 100}%,transparent)`,
     `--glass-glow:rgb(${rgb(p.accent)} / ${glassSpec.innerGlow[theme]})`,
@@ -58,10 +59,11 @@ function glassTokens(direction: DirectionId, theme: ThemeName): string[] {
 function themeBlock(direction: DirectionId, theme: ThemeName): string {
   const d = directions[direction];
   const colors = Object.entries(d.palettes[theme]).map(([k, v]) => `${tokenVar(k as keyof Palette)}:${v}`);
+  const extras = Object.entries(d.extras?.[theme] ?? {}).map(([k, v]) => `--kc-${kebab(k)}:${v}`);
   const shadows = Object.entries(elevation[theme]).map(([k, v]) => `--kc-elevation-${k.slice(1)}:${v}`);
   const fx = d.effects[theme];
   const effects = [`--kc-glow:${fx.glow}`, `--kc-ambient:${fx.ambient}`, `--kc-grid:${fx.grid}`, `--kc-glass-alpha:${fx.glassAlpha}`];
-  return [`color-scheme:${theme}`, ...colors, ...shadows, ...effects, ...glassTokens(direction, theme)].join(";");
+  return [`color-scheme:${theme}`, ...colors, ...extras, ...shadows, ...effects, ...glassTokens(direction, theme)].join(";");
 }
 
 /** Selectors for one direction; the default direction also covers "no attribute yet". */

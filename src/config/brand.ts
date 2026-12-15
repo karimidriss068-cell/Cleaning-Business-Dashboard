@@ -21,7 +21,7 @@ export const brand = {
 } as const;
 
 export type ThemeName = "light" | "dark";
-export const defaultTheme: ThemeName = "dark";
+export const defaultTheme: ThemeName = "light";
 
 export type Palette = {
   canvas: string;
@@ -59,6 +59,8 @@ export type Palette = {
   sidebarTextMuted: string;
   sidebarActiveBg: string;
   sidebarActiveText: string;
+  /** Focus ring on the sidebar, where `focus` would vanish (the oxblood sidebar of Crimson & Cream). Falls back to `focus`. */
+  sidebarFocus?: string;
   chart1: string;
   chart2: string;
   chart3: string;
@@ -76,20 +78,133 @@ export type Effects = {
   grid: string;
   /** Opacity of the surface color in glass panels. */
   glassAlpha: number;
+  /** How much of the standard aurora (glassSpec.aurora) this direction shows; 1 when omitted. Crimson & Cream keeps its cream calm. */
+  auroraScale?: number;
 };
 
 /** Google Fonts loaded in src/app/layout.tsx; keys map to next/font instances. */
 export type FontKey = "sora" | "manrope" | "unbounded" | "figtree" | "syne" | "plexSans" | "mohave" | "dmSans";
 
+/**
+ * Tokens only some directions have: the oxblood and lacquer grounds of Crimson & Cream and the gold that is
+ * allowed on them (never on cream, never as text on a light ground; brand.test.ts enforces both).
+ */
+export type Extras = { oxblood: string; lacquer: string; onOxblood: string; onOxbloodMuted: string; gold: string };
+
 export type Direction = {
   label: string;
   mood: string;
+  /** What this direction's light and dark themes are called, when they have their own names. */
+  themeNames?: Record<ThemeName, string>;
+  extras?: Record<ThemeName, Extras>;
   fonts: { display: FontKey; body: FontKey };
   palettes: Record<ThemeName, Palette>;
   effects: Record<ThemeName, Effects>;
 };
 
-export const directions = {
+/** Keeps the direction ids as literal keys while typing every value as a Direction (so optional tokens read cleanly). */
+const defineDirections = <K extends string>(d: Record<K, Direction>): Record<K, Direction> => d;
+
+export const directions = defineDirections({
+  crimson: {
+    label: "Crimson & Cream",
+    themeNames: { light: "Crimson & Cream", dark: "Lacquer" },
+    mood: "Warm cream surfaces, an oxblood sidebar and one crimson accent. Lacquer is its night version.",
+    fonts: { display: "manrope", body: "manrope" },
+    palettes: {
+      light: {
+        canvas: "#F7F1E6",
+        surface: "#FFFCF6",
+        surfaceRaised: "#EFE6D6",
+        highlight: "#F6E3E3",
+        text: "#1F1214",
+        textMuted: "#6A5550",
+        crewTextMuted: "#4A3936",
+        accent: "#94012D",
+        accentText: "#94012D",
+        accent2: "#5B6B8C",
+        primary: "#94012D",
+        primaryLabel: "#FFFCF6",
+        borderSubtle: "#E2D5BF",
+        borderInput: "#8C7B6E",
+        focus: "#94012D",
+        infoSoft: "#E2ECF3",
+        successText: "#2F6B4F",
+        successSoft: "#E3F0E8",
+        successFill: "#2F6B4F",
+        successLabel: "#FFFCF6",
+        warningText: "#8A5300",
+        warningSoft: "#F8EBD3",
+        warningFill: "#8A5300",
+        warningLabel: "#FFFCF6",
+        // A vermilion, a little further from the brand crimson than the first draft, so an error never reads as the brand.
+        dangerText: "#B8360F",
+        dangerSoft: "#FBE4E2",
+        dangerFill: "#B8360F",
+        dangerLabel: "#FFFCF6",
+        sidebar: "#5E0F1B",
+        sidebarText: "#F3EBDD",
+        sidebarTextMuted: "#E3C9BE",
+        sidebarActiveBg: "#3A0810",
+        sidebarActiveText: "#F3EBDD",
+        sidebarFocus: "#FFD694",
+        chart1: "#94012D",
+        chart2: "#5B6B8C",
+        chart3: "#2F6B6B",
+        chart4: "#C9707A",
+        chart5: "#B3822A",
+      },
+      dark: {
+        canvas: "#1A0A0D",
+        surface: "#241014",
+        surfaceRaised: "#2E151A",
+        highlight: "#3A1219",
+        text: "#F3EBDD",
+        textMuted: "#CDB8AE",
+        crewTextMuted: "#E3D3C6",
+        accent: "#D1315A",
+        accentText: "#F08A99",
+        accent2: "#A9B6D3",
+        primary: "#B0123F",
+        primaryLabel: "#FFFCF6",
+        borderSubtle: "#4A2A2F",
+        borderInput: "#8F6E73",
+        focus: "#FFD694",
+        infoSoft: "#13222D",
+        successText: "#7CC4A0",
+        successSoft: "#14281F",
+        successFill: "#7CC4A0",
+        successLabel: "#1A0A0D",
+        warningText: "#F2B866",
+        warningSoft: "#2E2110",
+        warningFill: "#F2B866",
+        warningLabel: "#1A0A0D",
+        dangerText: "#FF9966",
+        dangerSoft: "#3A1513",
+        dangerFill: "#FF9966",
+        dangerLabel: "#1A0A0D",
+        sidebar: "#2A0B10",
+        sidebarText: "#F3EBDD",
+        sidebarTextMuted: "#CDB8AE",
+        sidebarActiveBg: "#12050A",
+        sidebarActiveText: "#F3EBDD",
+        sidebarFocus: "#FFD694",
+        chart1: "#E8798A",
+        chart2: "#A9B6D3",
+        chart3: "#7FC2C2",
+        chart4: "#F2B3BB",
+        chart5: "#FFD694",
+      },
+    },
+    effects: {
+      light: { glow: "rgb(148 1 45 / 0.16)", ambient: "rgb(148 1 45 / 0.035)", grid: "rgb(94 15 27 / 0.035)", glassAlpha: 0.94, auroraScale: 0.2 },
+      dark: { glow: "rgb(176 18 63 / 0.34)", ambient: "rgb(176 18 63 / 0.08)", grid: "rgb(243 235 221 / 0.03)", glassAlpha: 0.9, auroraScale: 0.5 },
+    },
+    extras: {
+      light: { oxblood: "#5E0F1B", lacquer: "#3A0810", onOxblood: "#F3EBDD", onOxbloodMuted: "#E3C9BE", gold: "#FFD694" },
+      dark: { oxblood: "#2A0B10", lacquer: "#12050A", onOxblood: "#F3EBDD", onOxbloodMuted: "#CDB8AE", gold: "#FFD694" },
+    },
+  },
   vault: {
     label: "Vault",
     mood: "Warm brown frosted glass, cream light, one muted tan.",
@@ -909,11 +1024,18 @@ export const directions = {
       light: { glow: "rgb(60 207 224 / 0.22)", ambient: "rgb(60 207 224 / 0.060)", grid: "rgb(12 15 20 / 0.04)", glassAlpha: 0.78 },
     },
   },
-} satisfies Record<string, Direction>;
+});
 
 export type DirectionId = keyof typeof directions;
+
+/** The aurora blob opacities a direction actually shows (the shared spec times its own scale). */
+export function auroraFor(id: DirectionId, theme: ThemeName): { a1: number; a2: number; a3: number } {
+  const k = directions[id].effects[theme].auroraScale ?? 1;
+  const a = glassSpec.aurora[theme];
+  return { a1: a.a1 * k, a2: a.a2 * k, a3: a.a3 * k };
+}
 export const directionIds = Object.keys(directions) as DirectionId[];
-export const defaultDirection: DirectionId = "glass-cyan-dark";
+export const defaultDirection: DirectionId = "crimson";
 
 /** DESIGN.md section 5. */
 export const radius = {

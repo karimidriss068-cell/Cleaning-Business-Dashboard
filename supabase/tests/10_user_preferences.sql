@@ -32,6 +32,11 @@ begin
   update public.user_preferences set direction = 'titanium' where user_id = crew; get diagnostics n = row_count;
   r := r || ' staff-update-crew rows=' || n;
   select theme || '/' || direction into v from public.user_preferences where user_id = staff; r := r || ' defaults=' || v || ' ';
+  r := r || case when v = 'light/crimson' then 'DEFAULT_IS_CRIMSON ok ' else 'DEFAULT_IS_CRIMSON ALLOWED(BAD) ' end;
+  update public.user_preferences set direction = 'crimson' where user_id = staff; get diagnostics n = row_count;
+  r := r || case when n = 1 then 'CRIMSON_SAVEABLE ok ' else 'CRIMSON_SAVEABLE ALLOWED(BAD) ' end;
+  begin update public.user_preferences set direction = 'gold' where user_id = staff; r := r || 'UNKNOWN_DIRECTION ALLOWED(BAD) ';
+  exception when check_violation then r := r || 'UNKNOWN_DIRECTION refused '; end;
   execute 'reset role';
 
   -- Logged in without a profile: nothing.

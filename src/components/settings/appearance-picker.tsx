@@ -2,7 +2,7 @@
 
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { directionIds, directions, type DirectionId } from "@/config/brand";
+import { defaultDirection, directionIds, directions, type DirectionId } from "@/config/brand";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useIsClient } from "@/hooks/use-stored-choice";
 import { Sparkline } from "@/components/system/sparkline";
@@ -10,8 +10,8 @@ import { StatusPill } from "@/components/system/status-pill";
 import type { ThemeChoice } from "@/lib/theme/preferences";
 
 const THEMES: { value: ThemeChoice; label: string; hint: string; Icon: typeof Sun }[] = [
-  { value: "dark", label: "Dark", hint: "Recommended", Icon: Moon },
-  { value: "light", label: "Light", hint: "Bright rooms", Icon: Sun },
+  { value: "light", label: "Light", hint: "The default", Icon: Sun },
+  { value: "dark", label: "Dark", hint: "Easy on the eyes at night", Icon: Moon },
   { value: "system", label: "System", hint: "Follows your device", Icon: Monitor },
 ];
 
@@ -55,7 +55,7 @@ export function AppearancePicker() {
     <div className="space-y-8">
       <fieldset>
         <legend className="font-heading text-lg font-medium text-ink">Color scheme</legend>
-        <p className="mt-1 text-sm text-ink-muted">Five Glass schemes up top (Glass Ice is the light one), then the classic directions. Your choice is saved to your account and follows you to any device.</p>
+        <p className="mt-1 text-sm text-ink-muted">Crimson & Cream first (its night version is called Lacquer), then five Glass schemes (Glass Ice is the light one) and the classic directions. Your choice is saved to your account and follows you to any device.</p>
         <div role="radiogroup" aria-label="Choose a visual direction" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           {directionIds.map((id, i) => {
             const selected = isClient && direction === id;
@@ -83,10 +83,10 @@ export function AppearancePicker() {
                 <Preview id={id} />
                 <div className="mt-3 flex items-start justify-between gap-3 px-1">
                   <div className="min-w-0">
-                    <div className="font-medium text-ink">{d.label}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium text-ink">{d.label}{id === defaultDirection && <StatusPill tone="info" className="h-5 px-2 text-[10px]">Default</StatusPill>}</div>
                     <div id={`direction-${id}-mood`} className="text-[13px] text-ink-muted">{d.mood}</div>
                     <div className="mt-1 text-[12px] text-ink-muted">
-                      {d.fonts.display} · {d.fonts.body}
+                      {d.themeNames ? `Light: ${d.themeNames.light} · Dark: ${d.themeNames.dark}` : `${d.fonts.display} · ${d.fonts.body}`}
                     </div>
                   </div>
                   <span
