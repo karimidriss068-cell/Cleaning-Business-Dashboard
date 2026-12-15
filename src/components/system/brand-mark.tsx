@@ -19,7 +19,7 @@ export function BrandMark({ className, title }: { className?: string; title?: st
 export function BrandLockup({ collapsed = false, className }: { collapsed?: boolean; tone?: "page" | "sidebar"; className?: string }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <BrandMark className="size-7" />
+      <span className="kc-logo-plate"><BrandMark className="size-7" /></span>
       {!collapsed && <span className="font-heading text-[15px] leading-none font-semibold tracking-[0.03em] whitespace-nowrap text-ink">{brand.name}</span>}
     </span>
   );

@@ -42,7 +42,7 @@ export function Sidebar({ role, userName, roleLabel, commercial = false }: { rol
             active ? "glass-flat text-ink shadow-[0_0_18px_-6px_var(--kc-accent)] ring-1 ring-brand/30" : "text-ink-muted hover:bg-surface-raised/50 hover:text-ink",
           )}
         >
-          {active && <span aria-hidden className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-brand shadow-[0_0_10px_var(--kc-glow)]" />}
+          {active && <span aria-hidden data-testid="nav-marker" className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-side-marker shadow-[0_0_10px_var(--kc-glow)]" />}
           <Icon className={cn("size-[18px] shrink-0", active && "text-brand-text")} aria-hidden strokeWidth={1.75} />
           <span className={cn(label, "truncate")}>{item.label}</span>
         </Link>
@@ -52,6 +52,7 @@ export function Sidebar({ role, userName, roleLabel, commercial = false }: { rol
 
   return (
     <aside
+      data-sidebar
       data-state={state}
       className={cn(
         "sticky top-3 z-20 m-3 mr-0 hidden h-[calc(100dvh-1.5rem)] shrink-0 flex-col rounded-lg border border-hairline glass-sidebar transition-[width] duration-slow ease-standard md:flex",
@@ -59,7 +60,7 @@ export function Sidebar({ role, userName, roleLabel, commercial = false }: { rol
       )}
     >
       <div className={cn("flex h-16 items-center px-[17px]", expanded && "xl:px-5")}>
-        <Link href="/command-center" aria-label="Command Center" className="rounded-sm">
+        <Link href="/command-center" aria-label="Command Center" className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <BrandLockup collapsed className={cn(expanded && "xl:hidden")} />
           {expanded && <BrandLockup className="hidden xl:flex" />}
         </Link>

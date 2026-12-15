@@ -80,7 +80,17 @@ export type Effects = {
   glassAlpha: number;
   /** How much of the standard aurora (glassSpec.aurora) this direction shows; 1 when omitted. Crimson & Cream keeps its cream calm. */
   auroraScale?: number;
+  /** Solid surfaces instead of glass: full opacity, no blur, no sheen, and the warm shadows below. Crimson & Cream's cream cards. */
+  solid?: boolean;
 };
+
+/** Warm shadows for solid directions (never grey): a hairline lift, a raised card and a floating panel. */
+export const warmShadow = {
+  card: "0 1px 2px rgb(58 8 16 / 0.06)",
+  popover: "0 6px 18px rgb(58 8 16 / 0.10)",
+  modal: "0 20px 48px rgb(58 8 16 / 0.18)",
+  sidebar: "0 6px 18px rgb(58 8 16 / 0.10)",
+} as const;
 
 /** Google Fonts loaded in src/app/layout.tsx; keys map to next/font instances. */
 export type FontKey = "sora" | "manrope" | "unbounded" | "figtree" | "syne" | "plexSans" | "mohave" | "dmSans";
@@ -197,8 +207,8 @@ export const directions = defineDirections({
       },
     },
     effects: {
-      light: { glow: "rgb(148 1 45 / 0.16)", ambient: "rgb(148 1 45 / 0.035)", grid: "rgb(94 15 27 / 0.035)", glassAlpha: 0.94, auroraScale: 0.2 },
-      dark: { glow: "rgb(176 18 63 / 0.34)", ambient: "rgb(176 18 63 / 0.08)", grid: "rgb(243 235 221 / 0.03)", glassAlpha: 0.9, auroraScale: 0.5 },
+      light: { glow: "rgb(148 1 45 / 0.16)", ambient: "rgb(148 1 45 / 0.035)", grid: "rgb(94 15 27 / 0.035)", glassAlpha: 1, auroraScale: 0.2, solid: true },
+      dark: { glow: "rgb(176 18 63 / 0.34)", ambient: "rgb(176 18 63 / 0.08)", grid: "rgb(243 235 221 / 0.03)", glassAlpha: 1, auroraScale: 0.5, solid: true },
     },
     extras: {
       light: { oxblood: "#5E0F1B", lacquer: "#3A0810", onOxblood: "#F3EBDD", onOxbloodMuted: "#E3C9BE", gold: "#FFD694" },

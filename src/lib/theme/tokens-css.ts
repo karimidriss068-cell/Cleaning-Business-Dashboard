@@ -1,5 +1,6 @@
 import {
   auroraFor,
+  warmShadow,
   defaultDirection,
   density,
   directionIds,
@@ -53,6 +54,19 @@ function glassTokens(direction: DirectionId, theme: ThemeName): string[] {
   for (const level of glassLevels) {
     out.push(`--kc-glass-a-${level}:${glassSpec.alpha[theme][level]}`, `--shadow-glass-${level}:${glassSpec.shadow[theme][level]}`);
   }
+  // Solid directions (Crimson & Cream): cream cards, no blur, no sheen, warm shadows. Later declarations win.
+  if (directions[direction].effects[theme].solid) {
+    out.push(
+      "--kc-glass-a-flat:1",
+      "--kc-glass-brightness:1",
+      "--glass-sheen:transparent",
+      "--glass-highlight:transparent",
+      "--glass-highlight-side:transparent",
+      "--glass-glow:transparent",
+      `--glass-border:color-mix(in oklab,var(--kc-text) 12%,transparent)`,
+      ...glassLevels.flatMap((l) => [`--kc-glass-a-${l}:1`, `--kc-glass-blur-${l}:0px`, `--shadow-glass-${l}:${warmShadow[l]}`]),
+    );
+  }
   return out;
 }
 
@@ -60,6 +74,8 @@ function themeBlock(direction: DirectionId, theme: ThemeName): string {
   const d = directions[direction];
   const colors = Object.entries(d.palettes[theme]).map(([k, v]) => `${tokenVar(k as keyof Palette)}:${v}`);
   const extras = Object.entries(d.extras?.[theme] ?? {}).map(([k, v]) => `--kc-${kebab(k)}:${v}`);
+  // Where a direction has an oxblood ground, the sidebar sits on it, with gold as its marker (globals.css uses these).
+  if (d.extras?.[theme]) extras.push("--kc-sidebar-marker:var(--kc-gold)");
   const shadows = Object.entries(elevation[theme]).map(([k, v]) => `--kc-elevation-${k.slice(1)}:${v}`);
   const fx = d.effects[theme];
   const effects = [`--kc-glow:${fx.glow}`, `--kc-ambient:${fx.ambient}`, `--kc-grid:${fx.grid}`, `--kc-glass-alpha:${fx.glassAlpha}`];

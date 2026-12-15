@@ -105,6 +105,8 @@
   --color-on-oxblood: var(--kc-on-oxblood, var(--kc-sidebar-text));
   --color-on-oxblood-muted: var(--kc-on-oxblood-muted, var(--kc-sidebar-text-muted));
   --color-gold: var(--kc-gold, var(--kc-accent));
+  /* The sidebar's active-item marker: gold on oxblood, the accent elsewhere. */
+  --color-side-marker: var(--kc-sidebar-marker, var(--kc-accent));
   /* Hairline: a translucent text-colored line that sits well on glass. */
   --color-hairline: color-mix(in oklab, var(--kc-text) 10%, transparent);
   --color-ink: var(--kc-text);
@@ -744,4 +746,36 @@
 /* The sidebar's own focus ring: on Crimson & Cream's oxblood ground the page ring would vanish. */
 [data-sidebar] {
   --ring: var(--kc-sidebar-focus, var(--kc-focus));
+}
+
+/* Crimson & Cream shell (DESIGN.md section 9): the sidebar is a solid oxblood ground. Inside it the text tokens flip to
+   cream and the raised surface becomes lacquer, so every component already in the sidebar (links, avatar, active item)
+   reads correctly without its own colours. The logo sits on a small cream plate. */
+[data-direction="crimson"] aside[data-sidebar] {
+  --kc-text: var(--kc-on-oxblood);
+  --kc-text-muted: var(--kc-on-oxblood-muted);
+  --kc-surface: var(--kc-lacquer);
+  --kc-surface-raised: var(--kc-lacquer);
+  --kc-accent: var(--kc-gold);
+  --kc-accent-text: var(--kc-on-oxblood);
+  --kc-glow: transparent;
+  background: var(--kc-oxblood);
+  border-color: color-mix(in oklab, var(--kc-on-oxblood) 14%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-direction="crimson"] aside[data-sidebar] .kc-logo-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--kc-on-oxblood);
+  --kc-accent: var(--kc-primary);
+  --kc-canvas: var(--kc-on-oxblood);
+}
+[data-direction="crimson"] [data-slot="palette-backdrop"] {
+  background: color-mix(in oklab, var(--kc-lacquer) 82%, transparent);
+  backdrop-filter: none;
 }

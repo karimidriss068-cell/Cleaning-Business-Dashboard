@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTheme } from "next-themes";
-import { ClipboardList, FilePlus2, Moon, Sun, UserPlus } from "lucide-react";
+import { ClipboardList, FilePlus2, Moon, Search, Sun, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { openQuickAddLead } from "@/components/leads/quick-add-lead";
 import { navFor, type MemberRole } from "@/config/navigation";
@@ -18,7 +18,8 @@ export function AppCommandPalette({ role, commercial = false }: { role: MemberRo
     const create: Command[] = canCreate
       ? [
           { id: "new-lead", label: "New lead", group: "Create", icon: UserPlus, onSelect: openQuickAddLead, keywords: "add lead new customer inquiry" },
-          { id: "new-job", label: "New job", group: "Create", icon: ClipboardList, onSelect: soon("Creating jobs") },
+          { id: "new-job", label: "New visit", group: "Create", icon: ClipboardList, onSelect: soon("Creating visits here"), keywords: "job visit schedule cleaning" },
+          { id: "find-client", label: "Find a client", group: "Create", icon: Search, href: "/leads", keywords: "client customer search lead contact" },
           { id: "new-invoice", label: "New invoice", group: "Create", icon: FilePlus2, onSelect: soon("Creating invoices") },
         ]
       : [];
