@@ -52,6 +52,19 @@ export default async function SettingsPage() {
       )}
       {canEditFinance && (
         <Link
+          href="/settings/home-pricing"
+          className="kc-enter flex items-center justify-between gap-3 rounded-lg border glass-card p-5 outline-none transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-ring"
+          style={{ "--i": 2 } as React.CSSProperties}
+        >
+          <span>
+            <span className="block font-heading text-lg font-medium text-ink">Home cleaning prices</span>
+            <span className="block text-[13px] text-ink-muted">The instant quote: size, clean types, regular-visit discounts, add-ons and the late-cancellation fee.</span>
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-ink-muted" aria-hidden />
+        </Link>
+      )}
+      {canEditFinance && (
+        <Link
           href="/settings/compliance"
           className="kc-enter flex items-center justify-between gap-3 rounded-lg border glass-card p-5 outline-none transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-ring"
           style={{ "--i": 2 } as React.CSSProperties}

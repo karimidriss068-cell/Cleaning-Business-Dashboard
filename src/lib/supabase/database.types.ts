@@ -3100,7 +3100,7 @@ export type Database = {
           address_line2: string | null
           bathrooms: number | null
           bedrooms: number | null
-          borough: Database["public"]["Enums"]["borough"]
+          borough: Database["public"]["Enums"]["borough"] | null
           city: string | null
           contact_id: string | null
           created_at: string
@@ -3108,7 +3108,7 @@ export type Database = {
           is_active: boolean
           label: string | null
           sqft: number | null
-          state: string
+          state: string | null
           updated_at: string
           zip: string
         }
@@ -3120,7 +3120,7 @@ export type Database = {
           address_line2?: string | null
           bathrooms?: number | null
           bedrooms?: number | null
-          borough: Database["public"]["Enums"]["borough"]
+          borough?: Database["public"]["Enums"]["borough"] | null
           city?: string | null
           contact_id?: string | null
           created_at?: string
@@ -3128,7 +3128,7 @@ export type Database = {
           is_active?: boolean
           label?: string | null
           sqft?: number | null
-          state?: string
+          state?: string | null
           updated_at?: string
           zip: string
         }
@@ -3139,7 +3139,7 @@ export type Database = {
           address_line2?: string | null
           bathrooms?: number | null
           bedrooms?: number | null
-          borough?: Database["public"]["Enums"]["borough"]
+          borough?: Database["public"]["Enums"]["borough"] | null
           city?: string | null
           contact_id?: string | null
           created_at?: string
@@ -3147,7 +3147,7 @@ export type Database = {
           is_active?: boolean
           label?: string | null
           sqft?: number | null
-          state?: string
+          state?: string | null
           updated_at?: string
           zip?: string
         }
@@ -3372,6 +3372,121 @@ export type Database = {
           {
             foreignKeyName: "refunds_recorded_by_fkey"
             columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      residential_addons: {
+        Row: {
+          active: boolean
+          key: string
+          label: string
+          minutes: number
+          price_cents: number
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          key: string
+          label: string
+          minutes?: number
+          price_cents: number
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          key?: string
+          label?: string
+          minutes?: number
+          price_cents?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      residential_pricing: {
+        Row: {
+          base_cents: number
+          base_minutes: number
+          confirmed_at: string | null
+          deep_bps: number
+          discount_biweekly_bps: number
+          discount_monthly_bps: number
+          discount_weekly_bps: number
+          id: boolean
+          late_cancel_fee_cents: number
+          late_cancel_hours: number
+          minimum_visit_cents: number
+          move_out_bps: number
+          per_100_sqft_cents: number
+          per_100_sqft_minutes: number
+          per_bathroom_cents: number
+          per_bathroom_minutes: number
+          per_bedroom_cents: number
+          per_bedroom_minutes: number
+          post_renovation_bps: number
+          standard_bps: number
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          base_cents?: number
+          base_minutes?: number
+          confirmed_at?: string | null
+          deep_bps?: number
+          discount_biweekly_bps?: number
+          discount_monthly_bps?: number
+          discount_weekly_bps?: number
+          id?: boolean
+          late_cancel_fee_cents?: number
+          late_cancel_hours?: number
+          minimum_visit_cents?: number
+          move_out_bps?: number
+          per_100_sqft_cents?: number
+          per_100_sqft_minutes?: number
+          per_bathroom_cents?: number
+          per_bathroom_minutes?: number
+          per_bedroom_cents?: number
+          per_bedroom_minutes?: number
+          post_renovation_bps?: number
+          standard_bps?: number
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          base_cents?: number
+          base_minutes?: number
+          confirmed_at?: string | null
+          deep_bps?: number
+          discount_biweekly_bps?: number
+          discount_monthly_bps?: number
+          discount_weekly_bps?: number
+          id?: boolean
+          late_cancel_fee_cents?: number
+          late_cancel_hours?: number
+          minimum_visit_cents?: number
+          move_out_bps?: number
+          per_100_sqft_cents?: number
+          per_100_sqft_minutes?: number
+          per_bathroom_cents?: number
+          per_bathroom_minutes?: number
+          per_bedroom_cents?: number
+          per_bedroom_minutes?: number
+          post_renovation_bps?: number
+          standard_bps?: number
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "residential_pricing_updated_by_fkey"
+            columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
@@ -4196,6 +4311,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      home_pricing_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
       intake_lead: {
         Args: {
           p_borough?: Database["public"]["Enums"]["borough"]
@@ -4503,6 +4619,10 @@ export type Database = {
         Returns: undefined
       }
       save_hire_triggers: { Args: { p_rows: Json }; Returns: undefined }
+      save_home_pricing: {
+        Args: { p_expected_version: number; p_rules: Json }
+        Returns: number
+      }
       save_invoice: {
         Args: {
           p_deposit_cents: number
