@@ -53,7 +53,7 @@ export async function updateSession(request: NextRequest) {
   const isPublicApi =
     pathname.startsWith("/api/webhooks") || pathname.startsWith("/api/cron") || pathname.startsWith("/api/growth/") || pathname.startsWith("/pay/") || pathname.startsWith("/card/") ||
     // The website lead form, its API (zod, Turnstile and rate limits), and the script that embeds it.
-    pathname === "/lead-form" || pathname.startsWith("/api/public/") || pathname === "/embed.js";
+    pathname === "/lead-form" || pathname === "/book" || pathname.startsWith("/api/public/") || pathname === "/embed.js";
   // The dev-only design reference renders static samples, no data.
   const isDevDesign = process.env.NODE_ENV !== "production" && pathname.startsWith("/design");
 

@@ -43,8 +43,10 @@ async function cleanBidFixtures() {
 }
 
 let flagBefore = null;
+let pricesBefore = undefined;
 async function cleanup() {
   await cleanBidFixtures();
+  if (pricesBefore !== undefined) await db.from("residential_pricing").update({ confirmed_at: pricesBefore }).eq("id", true);
   if (flagBefore !== null) await db.from("business_profile").update({ commercial_enabled: flagBefore }).eq("id", true);
   for (const u of users) {
     await db.from("user_preferences").delete().eq("user_id", u.id);
@@ -57,7 +59,11 @@ await cleanup();
 // The bid, project and pricing screens only exist while commercial bidding is on, so the audit turns it on and puts it back.
 flagBefore = (await db.from("business_profile").select("commercial_enabled").single()).data.commercial_enabled;
 await db.from("business_profile").update({ commercial_enabled: true }).eq("id", true);
-const server = spawn("npx", ["next", "start", "-p", String(PORT)], { env: { ...process.env, NEXT_PUBLIC_APP_URL: base }, stdio: "ignore" });
+// The booking page is closed until the prices are confirmed; the audit opens it so the real form is what gets checked.
+pricesBefore = (await db.from("residential_pricing").select("confirmed_at").single()).data.confirmed_at;
+await db.from("residential_pricing").update({ confirmed_at: new Date().toISOString() }).eq("id", true);
+// The public forms refuse to run in production without these; the audit never submits them.
+const server = spawn("npx", ["next", "start", "-p", String(PORT)], { env: { ...process.env, NEXT_PUBLIC_APP_URL: base, INTAKE_IP_SALT: randomBytes(24).toString("hex"), TURNSTILE_SECRET_KEY: randomBytes(12).toString("hex"), NEXT_PUBLIC_TURNSTILE_SITE_KEY: "e2e-site-key" }, stdio: "ignore" });
 for (let i = 0; i < 60; i++) {
   if (await fetch(`${base}/login`).then((r) => r.ok).catch(() => false)) break;
   await sleep(1000);
@@ -65,7 +71,7 @@ for (let i = 0; i < 60; i++) {
 
 const OFFICE = ["/leads", "/schedule", "/invoices", "/payouts", "/settings", "/settings/integrations", "/settings/ai-usage", "/settings/pricing", "/board", "/board/preview", "/growth/settings", "/automations", "/marketing", "/crews"];
 const CREW = ["/my-jobs", "/my-jobs/pay", "/settings"];
-const PUBLIC = ["/login", "/lead-form"];
+const PUBLIC = ["/login", "/lead-form", "/book"];
 
 let browser = null;
 const errors = [];
@@ -167,6 +173,7 @@ try {
         window.__cls = 0;
         new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
       }, [p.direction, p.theme]);
+      await ctx.route("https://challenges.cloudflare.com/**", (route) => route.fulfill({ contentType: "application/javascript", body: `window.turnstile={render:function(el,o){return "w1"},reset:function(){}};` }));
       const page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
       for (const path of PUBLIC) await visit(page, path, p, label, 4.5, "public");
