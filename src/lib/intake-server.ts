@@ -60,7 +60,7 @@ export async function loadIntakeContext(db: Pick<SupabaseClient<Database>, "rpc"
   return parsed?.success ? parsed.data : NO_CONTEXT;
 }
 
-async function verifyTurnstile(deps: IntakeDeps, token: string | undefined, ip: string): Promise<"ok" | "failed" | "unavailable"> {
+export async function verifyTurnstile(deps: IntakeDeps, token: string | undefined, ip: string): Promise<"ok" | "failed" | "unavailable"> {
   const secret = deps.env.TURNSTILE_SECRET_KEY;
   if (!secret) return deps.env.NODE_ENV === "production" ? "unavailable" : "ok"; // closed in production, open on a dev machine
   if (!token) return "failed";
@@ -83,18 +83,18 @@ async function verifyTurnstile(deps: IntakeDeps, token: string | undefined, ip: 
   }
 }
 
-async function withinLimit(deps: IntakeDeps, key: string, rule: { limit: number; windowSeconds: number }): Promise<boolean | "error"> {
+export async function withinLimit(deps: IntakeDeps, key: string, rule: { limit: number; windowSeconds: number }): Promise<boolean | "error"> {
   const { data, error } = await deps.db.rpc("intake_rate_hit", { p_key: key, p_limit: rule.limit, p_window_seconds: rule.windowSeconds });
   if (error || typeof data !== "boolean") return "error";
   return data;
 }
 
-const limited = (windowSeconds: number): IntakeResult => ({
+export const limited = (windowSeconds: number): IntakeResult => ({
   status: 429,
   body: { ok: false, error: "rate_limited", message: "That's a lot of requests. Please try again in a little while, or call us." },
   headers: { "retry-after": String(windowSeconds) },
 });
-const unavailable: IntakeResult = { status: 503, body: { ok: false, error: "unavailable", message: "The form is unavailable right now. Please call us instead." } };
+export const unavailable: IntakeResult = { status: 503, body: { ok: false, error: "unavailable", message: "The form is unavailable right now. Please call us instead." } };
 
 /** `rawBody` is the request text, read once; `headers` supplies the content type and client address. */
 export async function handleIntake(deps: IntakeDeps, rawBody: string, headers: Pick<Headers, "get">): Promise<IntakeResult> {

@@ -636,6 +636,152 @@ export type Database = {
           },
         ]
       }
+      bookings: {
+        Row: {
+          access_notes: string | null
+          addon_keys: string[]
+          addons_cents: number
+          baths_halves: number
+          beds: number
+          booking_number: number
+          card_request_id: string | null
+          clean_type: string
+          cleaning_cents: number
+          contact_id: string
+          created_at: string
+          first_visit_cents: number
+          frequency: string
+          id: string
+          job_id: string | null
+          late_cancel_fee_cents: number
+          late_cancel_hours: number
+          lead_id: string | null
+          minutes: number
+          pricing_version: number
+          property_id: string
+          quote_lines: NonNullable<Json>
+          recurring_cents: number | null
+          series_id: string | null
+          sqft: number
+          start_at: string
+          status: string
+          terms_accepted_at: string
+          terms_version: string
+          terms_wording: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_notes?: string | null
+          addon_keys?: string[]
+          addons_cents: number
+          baths_halves: number
+          beds: number
+          booking_number?: never
+          card_request_id?: string | null
+          clean_type: string
+          cleaning_cents: number
+          contact_id: string
+          created_at?: string
+          first_visit_cents: number
+          frequency: string
+          id?: string
+          job_id?: string | null
+          late_cancel_fee_cents: number
+          late_cancel_hours: number
+          lead_id?: string | null
+          minutes: number
+          pricing_version: number
+          property_id: string
+          quote_lines: NonNullable<Json>
+          recurring_cents?: number | null
+          series_id?: string | null
+          sqft: number
+          start_at: string
+          status?: string
+          terms_accepted_at?: string
+          terms_version: string
+          terms_wording: string
+          updated_at?: string
+        }
+        Update: {
+          access_notes?: string | null
+          addon_keys?: string[]
+          addons_cents?: number
+          baths_halves?: number
+          beds?: number
+          booking_number?: never
+          card_request_id?: string | null
+          clean_type?: string
+          cleaning_cents?: number
+          contact_id?: string
+          created_at?: string
+          first_visit_cents?: number
+          frequency?: string
+          id?: string
+          job_id?: string | null
+          late_cancel_fee_cents?: number
+          late_cancel_hours?: number
+          lead_id?: string | null
+          minutes?: number
+          pricing_version?: number
+          property_id?: string
+          quote_lines?: NonNullable<Json>
+          recurring_cents?: number | null
+          series_id?: string | null
+          sqft?: number
+          start_at?: string
+          status?: string
+          terms_accepted_at?: string
+          terms_version?: string
+          terms_wording?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_card_request_id_fkey"
+            columns: ["card_request_id"]
+            isOneToOne: false
+            referencedRelation: "card_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "job_series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_profile: {
         Row: {
           commercial_enabled: boolean
@@ -4042,6 +4188,41 @@ export type Database = {
         }
         Returns: string
       }
+      create_booking: {
+        Args: {
+          p_access_notes?: string
+          p_addon_keys: string[]
+          p_addons_cents: number
+          p_address_line1: string
+          p_address_line2?: string
+          p_baths_halves: number
+          p_beds: number
+          p_clean_type: string
+          p_cleaning_cents: number
+          p_consent?: boolean
+          p_consent_version?: string
+          p_consent_wording?: string
+          p_email: string
+          p_first_name: string
+          p_first_visit_cents: number
+          p_frequency: string
+          p_ip_hash?: string
+          p_last_name: string
+          p_minutes: number
+          p_page?: string
+          p_phone: string
+          p_pricing_version: number
+          p_quote_lines: Json
+          p_recurring_cents: number
+          p_sqft: number
+          p_start_at: string
+          p_terms_version: string
+          p_terms_wording: string
+          p_utm?: Json
+          p_zip: string
+        }
+        Returns: Json
+      }
       create_card_request: {
         Args: { p_account_id?: string; p_contact_id?: string }
         Returns: string
@@ -4416,6 +4597,10 @@ export type Database = {
         }[]
       }
       pricing_rules_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      public_booking_context: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
