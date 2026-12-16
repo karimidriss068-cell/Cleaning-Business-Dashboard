@@ -47,7 +47,7 @@ export default function LoginPage() {
           <p className="font-heading text-[48px] leading-[52px] font-semibold tracking-[-0.02em] text-ink">Every home and office, precisely on schedule.</p>
           <p className="text-[15px] leading-6 text-ink-muted">{brand.loginTagline}</p>
         </div>
-        <p className="text-[13px] text-ink-muted">Residential and commercial cleaning · New York City</p>
+        <p className="text-[13px] text-ink-muted">Home cleaning, scheduled and paid in one place</p>
         <BrandMark className="pointer-events-none absolute -right-24 -bottom-24 size-[420px] opacity-[0.06]" />
       </section>
 
