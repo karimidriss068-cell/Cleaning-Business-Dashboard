@@ -58,8 +58,8 @@ export function SavedViews<T>({
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-b border-hairline px-5 py-2.5" aria-label="Saved views">
       <span className="inline-flex items-center gap-1 text-[12px] text-ink-muted"><Bookmark className="size-3.5" aria-hidden />Saved views</span>
-      {views.map((v) => (
-        <span key={v.name} className="inline-flex h-7 items-center rounded-full border border-hairline text-[13px]">
+      {views.map((v, i) => (
+        <span key={v.name} style={{ "--i": i } as React.CSSProperties} className="kc-domino inline-flex h-7 items-center rounded-full border border-hairline text-[13px]">
           <button type="button" onClick={() => onApply(v.value)} aria-pressed={isActive(v.value)} className={`h-full rounded-l-full px-2.5 font-medium ${isActive(v.value) ? "bg-highlight text-brand-text" : "text-ink hover:bg-surface-raised"}`}>{v.name}</button>
           <button type="button" onClick={() => remove(v.name)} aria-label={`Remove saved view ${v.name}`} className="h-full rounded-r-full px-1.5 text-ink-muted hover:text-ink"><X className="size-3.5" aria-hidden /></button>
         </span>

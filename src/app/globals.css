@@ -829,3 +829,29 @@
     linear-gradient(to right, color-mix(in oklab, var(--kc-text) 14%, transparent), transparent) left center / 10px 100% no-repeat scroll,
     linear-gradient(to left, color-mix(in oklab, var(--kc-text) 14%, transparent), transparent) right center / 10px 100% no-repeat scroll;
 }
+
+/* Design step 7: states and motion. Crimson & Cream's timings are 150 / 250 / 400 ms (set only where motion is allowed, so
+   the reduced-motion zeros keep winning). Skeletons sweep at 54 degrees like the KPI band's cut. Route changes keep the short
+   `kc-page` rise: View Transitions need a newer Next.js than 16.4.3 and come with the upgrade step. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-direction="crimson"] {
+    --kc-duration-fast: 150ms;
+    --kc-duration-base: 250ms;
+    --kc-duration-slow: 400ms;
+  }
+}
+[data-direction="crimson"] .kc-shimmer {
+  background-image: linear-gradient(54deg, transparent 30%, var(--glass-highlight) 50%, transparent 70%);
+}
+
+/* A new item "falls" into place and settles: a small drop with the faintest tilt, one after another (--i). Used where a save
+   adds something to a list; instant under reduced motion. */
+@utility kc-domino {
+  animation: kc-domino 400ms var(--kc-ease-enter) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes kc-domino {
+  from { opacity: 0; transform: translateY(-8px) rotate(-2deg); }
+  60% { opacity: 1; transform: translateY(1px) rotate(0.4deg); }
+  to { transform: none; }
+}
