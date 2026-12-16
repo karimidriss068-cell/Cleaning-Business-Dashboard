@@ -98,7 +98,15 @@ async function handle(req: NextRequest, segments: string[]) {
 
   const file = path.normalize(path.join(PUBLIC, p === "/" ? "index.html" : p));
   if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
-  return new Response(new Uint8Array(fs.readFileSync(file)), { headers: { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", ...NO_STORE } });
+  const raw = fs.readFileSync(file);
+  let bytes: BodyInit = new Uint8Array(raw);
+  // The room's page borrows the dashboard's look: its tokens, fonts and theme are copied in by sync-theme.js, and
+  // dashboard-theme.css maps the room's variables to them. The first goes in early so nothing flashes.
+  if (path.basename(file) === "index.html") {
+    bytes = raw.toString("utf8")
+      .replace("</head>", `  <script src="${PREFIX}/sync-theme.js"></script>\n  <link rel="stylesheet" href="${PREFIX}/dashboard-theme.css">\n</head>`);
+  }
+  return new Response(bytes, { headers: { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", ...NO_STORE } });
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ path?: string[] }> }) {

@@ -1,0 +1,74 @@
+/* MAKI Clean: the room wears the dashboard's design tokens (loaded after styles.css, which stays as the owner supplied it).
+   Everything here maps the room's own variables to --kc-* so Crimson & Cream, Lacquer and every other direction apply. */
+:root {
+  --canvas: var(--kc-canvas);
+  --surface: var(--kc-surface);
+  --surface-2: var(--kc-surface-raised);
+  --surface-3: color-mix(in oklab, var(--kc-text) 14%, var(--kc-surface));
+  --hairline: var(--kc-border-subtle);
+  --hairline-strong: color-mix(in oklab, var(--kc-border-input) 70%, var(--kc-border-subtle));
+  --ink: var(--kc-text);
+  --ink-soft: var(--kc-text);
+  --ink-mute: var(--kc-text-muted);
+  --accent: var(--kc-accent-text);
+  --accent-deep: var(--kc-accent);
+  --accent-soft: color-mix(in oklab, var(--kc-accent) 12%, transparent);
+  --go: var(--kc-success-fill);
+  --amend: var(--kc-warning-fill);
+  --dissent: var(--kc-danger-fill);
+  --font-display: var(--kc-room-font-display, "Manrope", sans-serif);
+  --font-text: var(--kc-room-font-text, "Manrope", sans-serif);
+  color-scheme: light dark;
+}
+html.dark { color-scheme: dark; }
+html.light { color-scheme: light; }
+::selection { background: color-mix(in oklab, var(--kc-accent) 30%, transparent); }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--kc-text) 25%, transparent); }
+
+/* the dashboard already carries the page title and the shell, so the room's own logo and rule go */
+.brand-logo, .brand-rule { display: none; }
+.topbar { background: color-mix(in oklab, var(--kc-surface) 92%, transparent); backdrop-filter: none; }
+.stepper li.active::before { box-shadow: 0 0 0 3px color-mix(in oklab, var(--kc-accent) 25%, transparent); }
+
+/* primary actions: the dashboard's primary button */
+.opt.lead .id, .convene, .plate .row button, .speed button[aria-pressed="true"], .guide ol li::before, .pill {
+  background: var(--kc-primary); color: var(--kc-primary-label);
+}
+.convene:hover, .pill:hover { background: color-mix(in oklab, var(--kc-primary) 88%, var(--kc-text)); }
+.nameplate.speaking, .mode input:checked + span { border-color: var(--kc-accent); }
+.mode input:checked + span { color: var(--ink); background: var(--accent-soft); }
+
+/* panels and fields */
+.composer textarea, .crux { background: var(--kc-surface); }
+.composer textarea:focus { box-shadow: 0 0 0 3px color-mix(in oklab, var(--kc-focus) 35%, transparent); }
+.chip, .composer .chips button { background: var(--kc-surface-raised); }
+.nameplate, .speed { background: color-mix(in oklab, var(--kc-surface) 90%, transparent); backdrop-filter: none; }
+.card-dialog::backdrop { background: color-mix(in oklab, var(--kc-text) 55%, transparent); }
+.sheet { background: color-mix(in oklab, var(--kc-text) 55%, transparent); }
+
+/* the room itself: the dashboard's surfaces instead of navy */
+.stage {
+  background:
+    radial-gradient(70% 40% at 50% 52%, color-mix(in oklab, var(--kc-accent) 7%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--kc-surface-raised) 0%, var(--kc-surface) 60%, var(--kc-canvas) 100%);
+}
+.wall {
+  background:
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--kc-text) 3%, transparent) 0 1px, transparent 1px 120px),
+    linear-gradient(180deg, transparent 0 46%, color-mix(in oklab, var(--kc-accent) 8%, transparent) 46.2%, transparent 47%);
+}
+.spot { background: radial-gradient(circle, color-mix(in oklab, var(--kc-text) 10%, transparent), color-mix(in oklab, var(--kc-accent) 6%, transparent) 45%, transparent 70%); }
+.table {
+  background: radial-gradient(70% 60% at 50% 30%, var(--kc-surface-raised) 0%, var(--kc-surface) 55%, var(--kc-canvas) 100%);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklab, var(--kc-text) 18%, transparent), 0 -18px 70px color-mix(in oklab, var(--kc-accent) 8%, transparent);
+}
+.table .etch { display: none; }
+
+/* verdict labels */
+.v-label { color: var(--kc-success-label); background: var(--go); }
+.v-label.reshape, .v-label.wait { background: var(--amend); color: var(--kc-warning-label); }
+.v-label.dont { background: var(--dissent); color: var(--kc-danger-label); }
+
+/* the remaining dark fills in styles.css */
+.mode span { background: var(--kc-surface); }
+.vote { background: color-mix(in oklab, var(--kc-surface) 92%, transparent); }
