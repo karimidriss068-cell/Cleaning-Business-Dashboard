@@ -28,6 +28,8 @@ const eslintConfig = defineConfig([
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Vendored copy of the roast-room repo, kept as the owner supplied it (plus the MAKI adapter).
+    "vendor/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

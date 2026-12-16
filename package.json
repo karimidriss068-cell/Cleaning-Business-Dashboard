@@ -22,7 +22,8 @@
     "e2e:screens": "node e2e/screens.mjs",
     "e2e:bids": "node e2e/bids.mjs",
     "e2e:booking": "node e2e/booking.mjs",
-    "e2e:theme": "node e2e/theme.mjs"
+    "e2e:theme": "node e2e/theme.mjs",
+    "e2e:roast-room": "node e2e/roast-room.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
