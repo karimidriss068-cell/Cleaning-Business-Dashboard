@@ -27,6 +27,7 @@ export function StatTile({
   spark,
   href,
   index = 0,
+  hero = false,
   className,
 }: {
   label: string;
@@ -38,6 +39,8 @@ export function StatTile({
   spark?: number[];
   href?: string;
   index?: number;
+  /** The one figure the band highlights (gold in Crimson & Cream). One per band. */
+  hero?: boolean;
   className?: string;
 }) {
   const DeltaIcon = delta?.direction === "up" ? ArrowUpRight : delta?.direction === "down" ? ArrowDownRight : ArrowRight;
@@ -46,7 +49,7 @@ export function StatTile({
       <span aria-hidden className="kc-tile-edge pointer-events-none absolute inset-x-6 top-0 h-px bg-linear-to-r from-transparent via-brand/60 to-transparent" />
       <span className="kc-eyebrow text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">{label}</span>
       <div className="flex items-end justify-between gap-4">
-        <span className="font-heading text-[40px] leading-[44px] font-medium tracking-[-0.02em] text-ink tabular text-glow">{figure ? <AnimatedNumber value={figure.value} kind={figure.kind} hideZeroCents={figure.hideZeroCents} /> : value}</span>
+        <span data-hero={hero || undefined} className="font-heading text-[40px] leading-[44px] font-medium tracking-[-0.02em] text-ink tabular text-glow">{figure ? <AnimatedNumber value={figure.value} kind={figure.kind} hideZeroCents={figure.hideZeroCents} /> : value}</span>
         {spark && spark.length > 1 && (
           <Sparkline values={spark} delayMs={150 + index * 55} className="mb-1.5" />
         )}

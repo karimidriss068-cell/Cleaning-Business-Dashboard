@@ -779,3 +779,41 @@
   background: color-mix(in oklab, var(--kc-lacquer) 82%, transparent);
   backdrop-filter: none;
 }
+
+/* Crimson & Cream, Command Center (design step 3): the KPI band. Oxblood ground cut at 54 degrees into lacquer, cream text,
+   gold accent, one gold hero figure. Inside it the tokens flip like the sidebar's, so StatTile needs no colours of its own;
+   the tiles lose their cards and sit on the band, divided by hairlines. */
+[data-direction="crimson"] .kc-kpi-band {
+  --kc-text: var(--kc-on-oxblood);
+  --kc-text-muted: var(--kc-on-oxblood-muted);
+  --kc-surface: var(--kc-lacquer);
+  --kc-accent: var(--kc-gold);
+  --kc-accent-text: var(--kc-gold);
+  --kc-glow: transparent;
+  gap: 0;
+  padding: 0.5rem;
+  border-radius: 14px;
+  background: linear-gradient(54deg, var(--kc-oxblood) 0 68%, var(--kc-lacquer) 68% 100%);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--kc-on-oxblood) 10%, transparent) inset, var(--shadow-glass-card);
+}
+[data-direction="crimson"] .kc-kpi-band .glass-card {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  border-radius: 10px;
+  backdrop-filter: none;
+}
+[data-direction="crimson"] .kc-kpi-band a.glass-card:hover {
+  background: color-mix(in oklab, var(--kc-on-oxblood) 8%, transparent);
+  border-color: color-mix(in oklab, var(--kc-gold) 40%, transparent);
+}
+[data-direction="crimson"] .kc-kpi-band .glass-card + .glass-card {
+  border-left: 1px solid color-mix(in oklab, var(--kc-on-oxblood) 16%, transparent);
+  border-radius: 0 10px 10px 0;
+}
+[data-direction="crimson"] .kc-kpi-band .text-glow { text-shadow: none; }
+[data-direction="crimson"] .kc-kpi-band [data-hero] { color: var(--kc-gold); }
+[data-direction="crimson"] .kc-kpi-band .kc-tile-edge { display: none; }
+@media (max-width: 639px) {
+  [data-direction="crimson"] .kc-kpi-band .glass-card + .glass-card { border-left-color: transparent; border-radius: 10px; border-top: 1px solid color-mix(in oklab, var(--kc-on-oxblood) 16%, transparent); }
+}
