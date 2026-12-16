@@ -14,8 +14,12 @@ import { StatusPill } from "@/components/system/status-pill";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Receipt } from "lucide-react";
+import { z } from "zod";
+import { SavedViews } from "@/components/system/saved-views";
 
 const FILTERS: ("all" | InvoiceStatus)[] = ["all", "draft", "sent", "partially_paid", "overdue", "paid", "void"];
+const viewSchema = z.object({ filter: z.enum(["all", "draft", "sent", "partially_paid", "overdue", "paid", "void", "uncollectible"]), query: z.string().max(80) });
+type View = z.infer<typeof viewSchema>;
 
 /** Invoices with status filters and search. Overdue is derived from the NY due date, so it is right before the nightly job runs. */
 export function InvoiceTable({ rows, today }: { rows: InvoiceRow[]; today: string }) {
@@ -50,6 +54,13 @@ export function InvoiceTable({ rows, today }: { rows: InvoiceRow[]; today: strin
         </div>
       }
     >
+      <SavedViews<View>
+        storageKey="kc:views:invoices"
+        valueSchema={viewSchema}
+        current={{ filter, query }}
+        onApply={(v) => { setFilter(v.filter); setQuery(v.query); }}
+        isActive={(v) => v.filter === filter && v.query === query}
+      />
       <div role="radiogroup" aria-label="Filter by status" className="flex gap-1.5 overflow-x-auto border-b border-hairline px-5 py-3">
         {FILTERS.map((f) => {
           const on = filter === f;

@@ -80,7 +80,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         {rows.length === 0 ? (
           <p className="px-4 py-6 text-sm text-ink-muted">No leads in this period.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Conversion by source table">
             <table className="w-full min-w-[420px] text-sm">
               <thead>
                 <tr className="text-left text-[12px] text-ink-muted">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ConfirmDialog } from "@/components/system/confirm-dialog";
 import { Plus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -116,8 +117,8 @@ export function InvoiceEditor(p: Props) {
     );
   }
 
+  const [askDiscard, setAskDiscard] = useState(false);
   function discard() {
-    if (!window.confirm("Delete this draft invoice? The visit goes back to Ready to invoice.")) return;
     run(
       () => deleteInvoiceDraft({ invoiceId: p.invoiceId }),
       "Draft deleted",
@@ -201,9 +202,10 @@ export function InvoiceEditor(p: Props) {
       </dl>
 
       <div className="flex flex-col-reverse gap-2 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="button" variant="ghost" onClick={discard} disabled={pending} className="h-11 text-danger sm:h-9">
+        <Button type="button" variant="ghost" onClick={() => setAskDiscard(true)} disabled={pending} className="h-11 text-danger sm:h-9">
           <Trash2 aria-hidden /> Delete draft
         </Button>
+        <ConfirmDialog open={askDiscard} onOpenChange={setAskDiscard} title="Delete this draft invoice?" description="The visit goes back to Ready to invoice." confirmLabel="Delete draft" pending={pending} onConfirm={discard} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <Button type="button" variant="secondary" onClick={save} disabled={pending} className="h-11 sm:h-9">Save draft</Button>
           <Button type="button" onClick={saveAndSend} disabled={pending} className="h-11 sm:h-9" data-testid="save-and-send">

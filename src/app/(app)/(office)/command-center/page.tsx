@@ -39,6 +39,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { Database } from "@/lib/supabase/database.types";
 import { DemoAnalytics } from "@/components/analytics/demo-analytics";
 import { prototypeRoutesEnabled } from "@/lib/flags";
+import { KpiBand } from "@/components/command-center/kpi-band";
 import { PipelineMap, type PipelineStage } from "@/components/command-center/pipeline-map";
 
 export const metadata: Metadata = { title: "Command Center" };
@@ -241,7 +242,7 @@ export default async function CommandCenterPage() {
 
       <ReplayDeck />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <KpiBand>
         <ReplayStatTile
           metric="visits"
           label="Jobs today"
@@ -261,6 +262,7 @@ export default async function CommandCenterPage() {
           delta={revenuePct ? { label: `${revenuePct} vs last month`, direction: direction(revenue - lastMonthRevenue), good: revenue >= lastMonthRevenue } : undefined}
           href="/invoices"
           index={2}
+          hero
         />
         <StatTile
           label="Open leads"
@@ -279,7 +281,7 @@ export default async function CommandCenterPage() {
           href="/invoices"
           index={4}
         />
-      </div>
+      </KpiBand>
 
       <PipelineMap stages={pipeline} />
 
@@ -381,14 +383,14 @@ export default async function CommandCenterPage() {
                         <TableCell label="Time" className="tabular">
                           {formatNyTime(j.scheduled_start)}–{formatNyTime(j.scheduled_end)}
                         </TableCell>
-                        <TableCell label="Client" className="max-w-[220px] max-md:max-w-none">
+                        <TableCell label="Client" className="max-w-[180px] max-md:max-w-none">
                           {/* One wrapper so the stacked phone layout keeps name and borough together. */}
                           <div className="min-w-0 max-md:text-right">
                             <div className="truncate font-medium text-ink">{client}</div>
                             <div className="truncate text-[12px] text-ink-muted capitalize">{j.property?.borough?.replace("_", " ")}</div>
                           </div>
                         </TableCell>
-                        <TableCell label="Crew" className="max-w-[200px] truncate max-md:max-w-none">
+                        <TableCell label="Crew" className="max-w-[150px] whitespace-normal max-md:max-w-none">
                           {crew === "Unassigned" ? <span className="text-warning">Unassigned</span> : crew}
                         </TableCell>
                         <TableCell label="Status">

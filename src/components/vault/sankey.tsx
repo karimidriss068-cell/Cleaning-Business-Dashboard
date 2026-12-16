@@ -33,7 +33,7 @@ export function Sankey({ month, ariaLabel }: { month: { revenueCents: number; su
   const live = (...keys: string[]) => hot === null || keys.includes(hot);
 
   return (
-    <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="block h-auto w-full min-w-[560px]" data-testid="sankey" onPointerLeave={() => setHot(null)}>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Revenue flow, scrolls sideways on small screens"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="block h-auto w-full min-w-[560px]" data-testid="sankey" onPointerLeave={() => setHot(null)}>
       <defs>
         {layout.bands.map((b) => (
           <linearGradient key={`${b.from}-${b.to}`} id={`kc-sk-${b.from}-${b.to}`} x1="0" x2="1" y1="0" y2="0">

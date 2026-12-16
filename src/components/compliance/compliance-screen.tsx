@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/system/confirm-dialog";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, FileUp, Trash2 } from "lucide-react";
@@ -37,6 +38,7 @@ export function ComplianceScreen({ docs, accounts, projects, today }: { docs: Co
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
+  const [docToRemove, setDocToRemove] = useState<string | null>(null);
   const [kind, setKind] = useState<ComplianceKind>("client_coi");
   const [title, setTitle] = useState("");
   const [account, setAccount] = useState(NONE);
@@ -190,9 +192,10 @@ export function ComplianceScreen({ docs, accounts, projects, today }: { docs: Co
                     <span className="text-[13px] text-ink-muted tabular">{d.expiresOn ? `Expires ${formatCalendarDate(d.expiresOn)}` : "No expiry"}</span>
                     {state !== "none" && <StatusPill tone={tone[state]}>{expiryLabel[state]}</StatusPill>}
                     <Button type="button" variant="ghost" size="sm" onClick={() => view(d.id)} disabled={pending} aria-label={`Open ${d.title}`}><Eye className="size-4" aria-hidden /> Open</Button>
-                    <Button type="button" variant="ghost" size="sm" disabled={pending} aria-label={`Remove ${d.title}`} onClick={() => window.confirm(`Remove ${d.title}?`) && act(() => removeComplianceDocument({ id: d.id }), "Document removed")}>
+                    <Button type="button" variant="ghost" size="sm" disabled={pending} aria-label={`Remove ${d.title}`} onClick={() => setDocToRemove(d.id)}>
                       <Trash2 className="size-4" aria-hidden /> Remove
                     </Button>
+                    <ConfirmDialog open={docToRemove === d.id} onOpenChange={(o) => !o && setDocToRemove(null)} title={`Remove ${d.title}?`} description="The file and its expiry reminder are deleted." confirmLabel="Remove document" pending={pending} onConfirm={() => act(() => removeComplianceDocument({ id: d.id }), "Document removed")} />
                   </div>
                 </li>
               );

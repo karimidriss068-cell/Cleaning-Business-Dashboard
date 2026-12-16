@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/system/money-input";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteExpense, recordExpense } from "@/app/actions/growth";
@@ -57,7 +58,7 @@ export function ExpensePanel({ expenses, canEdit, today }: { expenses: NonNullab
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="exp-amount">Amount ($)</Label>
-                <Input id="exp-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={Boolean(errors.amountCents)} className="h-11 md:h-9" placeholder="85.50" />
+                <MoneyInput id="exp-amount" value={amount} onValueChange={setAmount} aria-invalid={Boolean(errors.amountCents)} className="h-11 md:h-9" placeholder="85.50" />
                 {errors.amountCents && <p role="alert" className="text-[12px] text-danger">{errors.amountCents}</p>}
               </div>
               <div className="space-y-1.5">

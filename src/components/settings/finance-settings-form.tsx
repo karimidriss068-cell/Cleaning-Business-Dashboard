@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/system/money-input";
 import { useState } from "react";
 import { updateFinanceSettings } from "@/app/actions/payouts";
 import { formatCents, parseDollarsToCents } from "@/lib/format";
@@ -69,7 +70,7 @@ export function FinanceSettingsForm({ settings, canEdit }: { settings: FinanceSe
         </div>}
         <div className="space-y-1.5">
           <Label htmlFor="set-threshold">1099 reporting threshold ($ per subcontractor per year)</Label>
-          <Input id="set-threshold" inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} disabled={!canEdit} aria-invalid={Boolean(errors.thresholdCents)} className="h-11 md:h-9" />
+          <MoneyInput id="set-threshold" value={threshold} onValueChange={setThreshold} disabled={!canEdit} aria-invalid={Boolean(errors.thresholdCents)} className="h-11 md:h-9" />
           {errors.thresholdCents ? <p role="alert" className="text-[12px] text-danger">{errors.thresholdCents}</p> : <p className="text-[12px] text-ink-muted">Currently {formatCents(settings.thresholdCents, { hideZeroCents: true })}. Check the current IRS figure with your accountant before relying on it.</p>}
         </div>
         <div className="space-y-1.5">

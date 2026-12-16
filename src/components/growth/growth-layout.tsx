@@ -89,7 +89,7 @@ export function GrowthBlock({ id, title, info, tabs, children, actions }: { id: 
         <h2 id={`${id}-h`} className="inline-flex items-center gap-1.5 font-heading text-lg font-medium text-ink">
           {title}
           {info && (
-            <span title={info} aria-label={info} className="text-ink-muted"><Info className="size-3.5" aria-hidden /></span>
+            <span role="img" title={info} aria-label={info} className="text-ink-muted"><Info className="size-3.5" aria-hidden /></span>
           )}
         </h2>
         {actions}

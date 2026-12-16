@@ -23,6 +23,7 @@ export function ReplayStatTile({
   delta,
   href,
   index,
+  hero,
 }: {
   metric: Metric;
   label: string;
@@ -32,9 +33,10 @@ export function ReplayStatTile({
   delta?: Delta;
   href?: string;
   index?: number;
+  hero?: boolean;
 }) {
   const r = useReplay();
-  if (!r || r.live) return <StatTile label={label} figure={figure} hint={hint} spark={spark} delta={delta} href={href} index={index} />;
+  if (!r || r.live) return <StatTile label={label} figure={figure} hint={hint} spark={spark} delta={delta} href={href} index={index} hero={hero} />;
   const f = r.frames[r.index];
   const upto = r.frames.slice(0, r.index + 1);
   const value = metric === "monthToDate" ? f.monthToDateCents : metric === "visits" ? f.visits : f.newLeads;
@@ -47,6 +49,7 @@ export function ReplayStatTile({
       spark={series.length > 1 ? series : undefined}
       href={href}
       index={index}
+      hero={hero}
     />
   );
 }

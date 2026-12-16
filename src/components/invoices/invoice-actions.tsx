@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/system/confirm-dialog";
 import { useState } from "react";
 import { BadgeCheck, Ban, CircleDollarSign, Copy, CreditCard, ExternalLink, Link2, Printer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -278,6 +279,7 @@ export function InvoicePanel({ invoice, isAdmin, today, origin }: { invoice: Inv
   const { run, pending } = useFinanceAction();
   const [dialog, setDialog] = useState<null | "pay" | "collected" | "void" | "charge">(null);
   const [refunding, setRefunding] = useState<InvoiceDetail["payments"][number] | null>(null);
+  const [cardToRemove, setCardToRemove] = useState<string | null>(null);
   const status = invoice.status as InvoiceStatus;
   const balance = balanceCents(invoice.totalCents, invoice.paidCents);
   const depositDue = depositDueCents(invoice.depositCents, invoice.paidCents, invoice.totalCents);
@@ -379,7 +381,8 @@ export function InvoicePanel({ invoice, isAdmin, today, origin }: { invoice: Inv
               {invoice.cards.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
                   <span className="tabular">{c.brand ?? "Card"} ••{c.last4} <span className="text-ink-muted">exp {c.expMonth}/{c.expYear}</span>{c.isDefault && <span className="ml-2 text-[12px] text-ink-muted">default</span>}</span>
-                  <Button variant="ghost" size="sm" className="h-8" disabled={pending} onClick={() => window.confirm("Remove this saved card?") && run(() => removeCardOnFile({ id: c.id }), "Card removed")}>Remove</Button>
+                  <Button variant="ghost" size="sm" className="h-8" disabled={pending} onClick={() => setCardToRemove(c.id)}>Remove</Button>
+                  <ConfirmDialog open={cardToRemove === c.id} onOpenChange={(o) => !o && setCardToRemove(null)} title="Remove this saved card?" description="Charging this customer's card will need a new card on file." confirmLabel="Remove card" pending={pending} onConfirm={() => run(() => removeCardOnFile({ id: c.id }), "Card removed")} />
                 </li>
               ))}
             </ul>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useTweenSeries } from "@/lib/motion/hooks";
+import { ChartView } from "./chart-view";
 import { formatChartValue, type ChartFormat } from "@/lib/chart-format";
 
 /**
@@ -10,7 +11,7 @@ import { formatChartValue, type ChartFormat } from "@/lib/chart-format";
  * once (staggered), ease to new values, and hovering or arrowing shows the
  * exact value. Same axis and tooltip look as AreaChart.
  */
-export function BarChart({
+function BarChartBase({
   values,
   labels,
   format,
@@ -67,5 +68,16 @@ export function BarChart({
         ))}
       </div>
     </figure>
+  );
+}
+
+type BarChartProps = Parameters<typeof BarChartBase>[0];
+
+/** The chart plus its "View as table" toggle (see ChartView). */
+export function BarChart(props: BarChartProps) {
+  return (
+    <ChartView values={props.values} labels={props.labels} format={props.format} ariaLabel={props.ariaLabel}>
+      <BarChartBase {...props} />
+    </ChartView>
   );
 }
