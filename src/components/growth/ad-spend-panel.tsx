@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/system/money-input";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { createAdCampaign, deleteAdSpend, recordAdSpend } from "@/app/actions/growth";
@@ -131,7 +132,7 @@ export function AdSpendPanel({ ads, today, canEdit }: { ads: GrowthSnapshot["ads
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="spend-amount">Spend ($)</Label>
-                  <Input id="spend-amount" inputMode="decimal" value={spend} onChange={(e) => setSpend(e.target.value)} aria-invalid={Boolean(errors.spendCents)} className="h-11 md:h-9" placeholder="42.50" />
+                  <MoneyInput id="spend-amount" value={spend} onValueChange={setSpend} aria-invalid={Boolean(errors.spendCents)} className="h-11 md:h-9" placeholder="42.50" />
                   {errors.spendCents && <p role="alert" className="text-[12px] text-danger">{errors.spendCents}</p>}
                 </div>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/system/confirm-dialog";
 import { Ban, CheckCircle2, ChevronDown, FileWarning, RotateCcw, Trash2, Wallet } from "lucide-react";
 import { approvePayout, deletePayoutDraft, markPayoutPaid, reopenPayout, voidPayout } from "@/app/actions/payouts";
 import { formatCalendarDate, formatCents, formatNyDate } from "@/lib/format";
@@ -117,6 +118,7 @@ function VoidDialogInner({ payout, open, onOpenChange }: { payout: PayoutView; o
 export function PayoutCard({ payout, today, index = 0 }: { payout: PayoutView; today: string; index?: number }) {
   const { run, pending } = useFinanceAction();
   const [dialog, setDialog] = useState<null | "paid" | "void">(null);
+  const [askDelete, setAskDelete] = useState(false);
   const frozen = payout.status === "approved" || payout.status === "paid";
   return (
     <GlassPanel as="article" level="flat" className="kc-enter p-5" style={{ "--i": index } as React.CSSProperties} aria-label={`${payout.subcontractor} payout`} data-testid="payout-card" data-status={payout.status}>
@@ -165,9 +167,10 @@ export function PayoutCard({ payout, today, index = 0 }: { payout: PayoutView; t
             <Button className="h-11 sm:h-9" disabled={pending || payout.totalCents <= 0} onClick={() => run(() => approvePayout({ payoutId: payout.id, expectedUpdatedAt: payout.updatedAt }), "Payout approved and frozen")} data-testid="approve-payout">
               <CheckCircle2 aria-hidden /> Approve
             </Button>
-            <Button variant="secondary" className="h-11 sm:h-9" disabled={pending} onClick={() => window.confirm("Delete this draft? You can build it again.") && run(() => deletePayoutDraft({ payoutId: payout.id }), "Draft deleted")}>
+            <Button variant="secondary" className="h-11 sm:h-9" disabled={pending} onClick={() => setAskDelete(true)}>
               <Trash2 aria-hidden /> Delete draft
             </Button>
+            <ConfirmDialog open={askDelete} onOpenChange={setAskDelete} title="Delete this draft?" description="You can build it again from the week's completed visits." confirmLabel="Delete draft" pending={pending} onConfirm={() => run(() => deletePayoutDraft({ payoutId: payout.id }), "Draft deleted")} />
           </>
         )}
         {payout.status === "approved" && (

@@ -338,8 +338,8 @@ try {
   check("W-9 stored privately and recorded", docs.length === 1, docs.length);
   const { data: obj } = await db.storage.from("subcontractor-documents").list(sub.id);
   check("the W-9 file is in the private bucket", (obj ?? []).some((o) => docs[0].storage_path.endsWith(o.name)));
-  page.once("dialog", (d) => d.accept());
   await wrow.getByRole("button", { name: /Remove .* W-9/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove W-9", exact: true }).click();
   await page.getByText("W-9 removed").first().waitFor({ timeout: 10000 });
   const { count: docsAfter } = await db.from("subcontractor_documents").select("id", { count: "exact", head: true }).eq("subcontractor_id", sub.id).eq("type", "w9");
   check("removing the W-9 deletes the record", docsAfter === docsBefore, `${docsBefore} -> ${docsAfter}`);

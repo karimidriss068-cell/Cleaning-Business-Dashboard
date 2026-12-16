@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useTransition } from "react";
+import { ConfirmDialog } from "@/components/system/confirm-dialog";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Download, Eye, FileCheck2, FileUp, FileX2, Trash2 } from "lucide-react";
@@ -22,6 +23,7 @@ function W9Cell({ row }: { row: Contractor1099 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
+  const [askRemove, setAskRemove] = useState(false);
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -48,7 +50,7 @@ function W9Cell({ row }: { row: Contractor1099 }) {
     });
   }
   function remove() {
-    if (!row.w9DocId || !window.confirm(`Remove ${row.displayName}'s W-9?`)) return;
+    if (!row.w9DocId) return;
     const id = row.w9DocId;
     start(async () => {
       const r = await removeW9({ id });
@@ -72,7 +74,8 @@ function W9Cell({ row }: { row: Contractor1099 }) {
       {row.w9DocId && (
         <>
           <Button type="button" variant="ghost" size="icon-sm" aria-label={`View ${row.displayName}'s W-9`} disabled={pending} onClick={view}><Eye /></Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${row.displayName}'s W-9`} disabled={pending} onClick={remove}><Trash2 /></Button>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${row.displayName}'s W-9`} disabled={pending} onClick={() => setAskRemove(true)}><Trash2 /></Button>
+          <ConfirmDialog open={askRemove} onOpenChange={setAskRemove} title={`Remove ${row.displayName}'s W-9?`} description="The file is deleted from private storage. Upload it again when you have it." confirmLabel="Remove W-9" pending={pending} onConfirm={remove} />
         </>
       )}
     </div>
