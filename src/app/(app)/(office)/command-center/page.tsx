@@ -383,14 +383,14 @@ export default async function CommandCenterPage() {
                         <TableCell label="Time" className="tabular">
                           {formatNyTime(j.scheduled_start)}–{formatNyTime(j.scheduled_end)}
                         </TableCell>
-                        <TableCell label="Client" className="max-w-[220px] max-md:max-w-none">
+                        <TableCell label="Client" className="max-w-[180px] max-md:max-w-none">
                           {/* One wrapper so the stacked phone layout keeps name and borough together. */}
                           <div className="min-w-0 max-md:text-right">
                             <div className="truncate font-medium text-ink">{client}</div>
                             <div className="truncate text-[12px] text-ink-muted capitalize">{j.property?.borough?.replace("_", " ")}</div>
                           </div>
                         </TableCell>
-                        <TableCell label="Crew" className="max-w-[200px] truncate max-md:max-w-none">
+                        <TableCell label="Crew" className="max-w-[150px] whitespace-normal max-md:max-w-none">
                           {crew === "Unassigned" ? <span className="text-warning">Unassigned</span> : crew}
                         </TableCell>
                         <TableCell label="Status">

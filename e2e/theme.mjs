@@ -149,6 +149,45 @@ try {
   check("staff can't open the tokens page", res?.status() === 404);
   await sctx.close();
 
+  // ---- design step 3: the KPI band
+  const bctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const bp = await bctx.newPage();
+  await bp.goto(`${base}/login`, { waitUntil: "networkidle" });
+  await bp.fill("#email", owner.email);
+  await bp.fill("#password", password);
+  await bp.keyboard.press("Enter");
+  await bp.waitForURL(/command-center/, { timeout: 25000 });
+  await bp.waitForSelector('[data-slot="kpi-band"]');
+  const band = await bp.locator('[data-slot="kpi-band"]').evaluate((el) => { const c = getComputedStyle(el); return { img: c.backgroundImage, r: c.borderRadius }; });
+  check("the KPI band is a 54-degree oxblood-to-lacquer cut", /54deg/.test(band.img) && band.r === "14px", JSON.stringify(band));
+  check("exactly one gold hero figure in the band", (await bp.locator('[data-slot="kpi-band"] [data-hero]').count()) === 1);
+  const heroColor = await bp.locator('[data-slot="kpi-band"] [data-hero]').evaluate((el) => getComputedStyle(el).color);
+  check("the hero figure is gold", heroColor === rgb("#FFD694"), heroColor);
+
+  // ---- design step 4: tables
+  await bp.waitForSelector('[data-slot="table-container"]');
+  const clip = await bp.locator('[data-slot="table-container"]').first().evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+  check("today's schedule is not cut off at 1440px", clip.sw <= clip.cw + 1, JSON.stringify(clip));
+  const row = bp.locator('[data-slot="table-container"] tbody tr').first();
+  await row.focus();
+  await bp.keyboard.press("ArrowDown");
+  const second = await bp.evaluate(() => { const r = document.activeElement; return r?.tagName === "TR" ? [...r.parentElement.children].indexOf(r) : -1; });
+  check("the arrow keys move between table rows", second === 1 || (await bp.locator('[data-slot="table-container"] tbody tr').count()) < 2, second);
+  await bp.goto(`${base}/invoices`, { waitUntil: "networkidle" });
+  await bp.getByRole("button", { name: "Save this view" }).click();
+  await bp.getByLabel("Name this view").fill("Overdue only");
+  await bp.getByRole("radio", { name: /^Overdue/ }).click();
+  await bp.getByLabel("Name this view").fill("Overdue only");
+  await bp.getByRole("button", { name: "Save", exact: true }).click();
+  await bp.getByRole("radio", { name: /^All/ }).click();
+  await bp.getByRole("button", { name: "Overdue only", exact: true }).click();
+  check("a saved view brings the filter back", (await bp.getByRole("radio", { name: /^Overdue/ }).getAttribute("aria-checked")) === "true");
+  await bp.reload({ waitUntil: "networkidle" });
+  check("the saved view survives a reload", (await bp.getByRole("button", { name: "Overdue only", exact: true }).count()) === 1);
+  await bp.getByRole("button", { name: "Remove saved view Overdue only" }).click();
+  check("a saved view can be removed", (await bp.getByRole("button", { name: "Overdue only", exact: true }).count()) === 0);
+  await bctx.close();
+
   // ---- a phone
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const mp = await mctx.newPage();

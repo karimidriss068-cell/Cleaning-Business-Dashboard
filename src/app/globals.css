@@ -817,3 +817,15 @@
 @media (max-width: 639px) {
   [data-direction="crimson"] .kc-kpi-band .glass-card + .glass-card { border-left-color: transparent; border-radius: 10px; border-top: 1px solid color-mix(in oklab, var(--kc-on-oxblood) 16%, transparent); }
 }
+
+/* Tables (design step 4). Numbers line up in every right-aligned column; a table wider than its card shows a soft edge on the
+   side that has more, instead of cutting a column off with no hint. */
+[data-slot="table-cell"].text-right,
+[data-slot="table-head"].text-right { font-variant-numeric: tabular-nums; }
+.kc-table-scroll {
+  background:
+    linear-gradient(to right, var(--kc-surface) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--kc-surface) 30%, transparent) right center / 24px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklab, var(--kc-text) 14%, transparent), transparent) left center / 10px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklab, var(--kc-text) 14%, transparent), transparent) right center / 10px 100% no-repeat scroll;
+}

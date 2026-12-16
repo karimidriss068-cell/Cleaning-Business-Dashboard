@@ -16,12 +16,50 @@ function Table({
   stackOnMobile = false,
   ...props
 }: React.ComponentProps<"table"> & { containerClassName?: string; stackOnMobile?: boolean }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  // Keyboard row navigation (roving tabindex): one row is in the tab order, the arrow keys, Home and End move between
+  // rows, and Enter opens the row's first link or button. Rows get their tabindex here so a plain <TableRow> needs no props.
+  React.useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const rows = () => Array.from(root.querySelectorAll<HTMLTableRowElement>("tbody > tr"));
+    const sync = () => {
+      const all = rows();
+      const active = all.find((r) => r.tabIndex === 0) ?? all[0];
+      all.forEach((r) => { r.tabIndex = r === active ? 0 : -1; });
+    };
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(root, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const row = (e.target as HTMLElement).closest("tbody > tr") as HTMLTableRowElement | null;
+    if (!row || e.target !== row) return;
+    const all = Array.from(e.currentTarget.querySelectorAll<HTMLTableRowElement>("tbody > tr"));
+    const i = all.indexOf(row);
+    const to = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : null;
+    if (to !== null) {
+      const next = all[Math.max(0, Math.min(all.length - 1, to))];
+      e.preventDefault();
+      all.forEach((r) => { r.tabIndex = r === next ? 0 : -1; });
+      next.focus();
+      next.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      row.querySelector<HTMLElement>("a, button")?.click();
+    }
+  }
+
   return (
     <div
+      ref={ref}
       data-slot="table-container"
       data-stack={stackOnMobile || undefined}
+      onKeyDown={onKeyDown}
       className={cn(
-        "relative w-full overflow-auto",
+        "kc-table-scroll relative w-full overflow-auto",
         stackOnMobile &&
           "max-md:max-h-none max-md:[&_thead]:sr-only max-md:[&_table]:block max-md:[&_tbody]:block max-md:[&_tr]:block max-md:[&_tr]:px-4 max-md:[&_tr]:py-3 max-md:[&_td]:flex max-md:[&_td]:h-auto max-md:[&_td]:items-center max-md:[&_td]:justify-between max-md:[&_td]:gap-4 max-md:[&_td]:px-0 max-md:[&_td]:py-1 max-md:[&_td]:text-right max-md:[&_td]:whitespace-normal max-md:[&_td[data-label]]:before:text-left max-md:[&_td[data-label]]:before:text-[12px] max-md:[&_td[data-label]]:before:text-ink-muted max-md:[&_td[data-label]]:before:content-[attr(data-label)]",
         containerClassName,
@@ -74,7 +112,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-hairline transition-colors duration-fast ease-standard hover:bg-surface-raised/60 has-aria-expanded:bg-surface-raised data-[state=selected]:bg-surface-raised",
+        "border-b border-hairline transition-colors duration-fast ease-standard hover:bg-surface-raised/60 has-aria-expanded:bg-surface-raised data-[state=selected]:bg-highlight focus-visible:bg-highlight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         className
       )}
       {...props}
