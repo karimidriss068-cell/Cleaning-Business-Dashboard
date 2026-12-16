@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useTweenSeries } from "@/lib/motion/hooks";
+import { ChartView } from "./chart-view";
 import { formatChartValue, type ChartFormat } from "@/lib/chart-format";
 
 /** Rounds up to 1, 2, 2.5 or 5 x 10^n so axis ticks land on clean values. */
@@ -20,7 +21,7 @@ function niceCeiling(v: number): number {
  * gradient fill, a line that draws in once and a glowing end point.
  * Labels are HTML so they don't stretch with the chart.
  */
-export function AreaChart({
+function AreaChartBase({
   values,
   labels,
   format,
@@ -130,5 +131,16 @@ export function AreaChart({
         ))}
       </div>
     </figure>
+  );
+}
+
+type AreaChartProps = Parameters<typeof AreaChartBase>[0];
+
+/** The chart plus its "View as table" toggle (see ChartView). */
+export function AreaChart(props: AreaChartProps) {
+  return (
+    <ChartView values={props.values} labels={props.labels} format={props.format} ariaLabel={props.ariaLabel}>
+      <AreaChartBase {...props} />
+    </ChartView>
   );
 }

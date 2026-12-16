@@ -186,6 +186,15 @@ try {
   check("the saved view survives a reload", (await bp.getByRole("button", { name: "Overdue only", exact: true }).count()) === 1);
   await bp.getByRole("button", { name: "Remove saved view Overdue only" }).click();
   check("a saved view can be removed", (await bp.getByRole("button", { name: "Overdue only", exact: true }).count()) === 0);
+  // ---- design step 6: charts can be read as tables
+  await bp.goto(`${base}/command-center`, { waitUntil: "networkidle" });
+  const toggle = bp.getByRole("button", { name: "View as table" }).first();
+  await toggle.waitFor();
+  await toggle.click();
+  const tbl = bp.getByRole("table", { name: /as a table/ }).first();
+  check("a chart can be shown as a table with exact values", (await tbl.locator("tbody tr").count()) >= 3 && /\$\d|\d/.test(await tbl.locator("tbody tr").first().innerText()));
+  await bp.getByRole("button", { name: "View as chart" }).first().click();
+  check("and back to the chart", (await bp.getByRole("table", { name: /as a table/ }).count()) === 0);
   await bctx.close();
 
   // ---- a phone
