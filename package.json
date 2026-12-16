@@ -22,7 +22,8 @@
     "e2e:screens": "node e2e/screens.mjs",
     "e2e:bids": "node e2e/bids.mjs",
     "e2e:booking": "node e2e/booking.mjs",
-    "e2e:theme": "node e2e/theme.mjs"
+    "e2e:theme": "node e2e/theme.mjs",
+    "e2e:axe": "node e2e/axe.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -45,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
