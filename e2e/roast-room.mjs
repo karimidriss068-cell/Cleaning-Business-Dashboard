@@ -10,6 +10,7 @@
  * through callModel (the fake sees the cleaning key and the board feature is metered), and the spend cap still stops it.
  */
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { chromium } from "playwright-core";
@@ -148,6 +149,8 @@ try {
 } finally {
   await browser?.close();
   await cleanup();
+  // the council the test ran saved itself under sessions/; the shipped examples stay
+  for (const d of fs.readdirSync("vendor/roast-room/sessions")) if (!d.includes("example") && !d.startsWith(".")) fs.rmSync(`vendor/roast-room/sessions/${d}`, { recursive: true, force: true });
   fake.close();
   server.kill();
 }
